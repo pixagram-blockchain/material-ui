@@ -107,5 +107,5 @@ jobs:
       - uses: ./.github/actions/browsers
         with:
           engines: ${{ matrix.engine }}
-      - run: npm run gallery -- --engine ${{ matrix.engine }} --shard ${{ matrix.part }}/3
+      - run: npm run gallery -- --engine ${{ matrix.engine }} --shard ${{ matrix.part }}/3 --verbose
         working-directory: checks

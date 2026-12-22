@@ -5,8 +5,8 @@ The three packages always carry the same version number.
 ## 4.13.0 · Weight
 
 In pixagram.com, measured on its production build: the bundle that loads first goes from 999.6 to 923.7 KB (243 to
-231 KB with Brotli), and Material-UI's part of it from 257 to 191 KB. Nothing looks or behaves differently: see
-[checks](https://github.com/pixagram-blockchain/material-ui/tree/main/checks).
+231 KB with Brotli), and Material-UI's part of it from 257 to 191 KB. Demos, style sheets, positions and the app's real
+screens come out the same in every comparison ([checks](https://github.com/pixagram-blockchain/material-ui/tree/main/checks)).
 
 - **One format.** ES modules in current syntax, for the browsers pixagram.com supports. Every address of Material-UI v4
   still works (`…/Button`, `…/styles/withStyles`, `…/Button/Button`), and now leads to the same copy.

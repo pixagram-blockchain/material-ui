@@ -433,8 +433,10 @@ export default class Positioner {
       state.listening.push([target, event]);
     };
     if (state.listening.length) return;
-    listen(window, 'resize');
-    listen(window, 'scroll');
+    // An anchor in an iframe has a window of its own.
+    const view = reference.ownerDocument ? reference.ownerDocument.defaultView : window;
+    listen(view, 'resize');
+    listen(view, 'scroll');
     for (let scroller = scrollerOf(reference); scroller; scroller = scrollerOf(scroller.parentNode))
       listen(scroller, 'scroll');
   }

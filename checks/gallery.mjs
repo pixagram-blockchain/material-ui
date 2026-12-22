@@ -50,12 +50,20 @@ const virtualDemos = {
   },
 };
 
+const LIMIT = 90000;
+/** A browser that stops answering must not stop the whole run. */
+const within = (promise) => {
+  let timer;
+  const late = new Promise((resolve, reject) => { timer = setTimeout(() => reject(Object.assign(new Error(`no answer within ${LIMIT / 1000} s`), { stuck: true })), LIMIT); });
+  return Promise.race([promise, late]).finally(() => clearTimeout(timer));
+};
+
 async function run(engine, bundles, list) {
   const result = { demos: 0, steps: 0, failed: [], again: 0, errors: new Set() };
   const queue = list.map((d) => ({ name: d.name, attempt: 1 }));
   const worker = async () => {
     // One browser per page: in Firefox, two pages of one browser take the keyboard focus from each other.
-    const browsers = await Promise.all(bundles.map(() => launch(engine)));
+    let browsers = await Promise.all(bundles.map(() => launch(engine)));
     let pages;
     let errors;
     let suite;
@@ -66,31 +74,31 @@ async function run(engine, bundles, list) {
     };
     while (queue.length) {
       const { name, attempt } = queue.shift();
-      // A fresh page per folder keeps one demo's trouble away from the next ones, without paying for a page per demo.
-      if (path.dirname(name) !== suite) { suite = path.dirname(name); await open(); }
-      const both = (fn) => Promise.all(pages.map(fn));
-      const pass = (ms) => both((p) => p.clock.runFor(ms));
-      let pointer = [0, 0];
-      const move = (x, y) => { pointer = [x, y]; return both((p) => p.mouse.move(x, y)); };
-      const same = async (step, every = false) => {
-        result.steps++;
-        for (let i = 0; i < 100 && (await both((p) => p.evaluate(() => window.picturesPending()))).some(Boolean); i++) {
-          await new Promise((r) => { setTimeout(r, 20); });
-          await pass(20);
-        }
-        // When something moves in or out under a resting pointer, browsers notice at their own pace. A nudge settles it.
-        await both((p) => p.evaluate(() => window.gallery.finishAnimations()));
-        await both((p) => p.mouse.move(pointer[0] + 1, pointer[1]));
-        await both((p) => p.mouse.move(...pointer));
-        const [a, b] = await both((p) => p.evaluate((all) => window.gallery.snapshot(all), every));
-        const found = await difference(a, b, (i, k) => pages[i].evaluate(([n, all]) => window.gallery.styleOf(n, all), [k, every]));
-        if (found) throw Object.assign(new Error(found), { step });
-      };
-      try {
+      const play = async () => {
+        // A fresh page per folder keeps one demo's trouble away from the next ones, without paying for a page per demo.
+        if (path.dirname(name) !== suite) { suite = path.dirname(name); await open(); }
+        const both = (fn) => Promise.all(pages.map(fn));
+        const pass = (ms) => both((p) => p.clock.runFor(ms));
+        let pointer = [0, 0];
+        const move = (x, y) => { pointer = [x, y]; return both((p) => p.mouse.move(x, y)); };
+        const same = async (step, every = false) => {
+          result.steps++;
+          for (let i = 0; i < 100 && (await both((p) => p.evaluate(() => window.picturesPending()))).some(Boolean); i++) {
+            await new Promise((r) => { setTimeout(r, 20); });
+            await pass(20);
+          }
+          // When something moves in or out under a resting pointer, browsers notice at their own pace. A nudge settles it.
+          await both((p) => p.evaluate(() => window.gallery.finishAnimations()));
+          await both((p) => p.mouse.move(pointer[0] + 1, pointer[1]));
+          await both((p) => p.mouse.move(...pointer));
+          const [a, b] = await both((p) => p.evaluate((all) => window.gallery.snapshot(all), every));
+          const found = await difference(a, b, (i, k) => pages[i].evaluate(([n, all]) => window.gallery.styleOf(n, all), [k, every]));
+          if (found) throw Object.assign(new Error(found), { step });
+        };
         await move(0, 0);
         const [a, b] = await both((p) => p.evaluate((n) => window.gallery.mount(n), name));
         if (a !== b) throw new Error(`only the ${a ? 'original' : 'fork'} can show it`);
-        if (!a) { suite = null; continue; }
+        if (!a) { suite = null; return false; }
         await pass(1200);
         await same('shown', true);
         const targets = await pages[0].evaluate(() => window.gallery.targets());
@@ -124,15 +132,24 @@ async function run(engine, bundles, list) {
         errors[0].forEach((e) => result.errors.add(`${name}: ${e.slice(0, 120)}`));
         errors[0].length = 0;
         errors[1].length = 0;
+        return true;
+      };
+      try {
+        if (!(await within(play()))) continue;
       } catch (e) {
         suite = null;
+        if (e.stuck) {
+          browsers.forEach((b) => b.close().catch(() => {}));
+          pages = null;
+          browsers = await Promise.all(bundles.map(() => launch(engine)));
+        }
         if (attempt < 4) { queue.unshift({ name, attempt: attempt + 1 }); result.again++; if (o.verbose) console.log(`  ? ${name}, attempt ${attempt}: ${e.step || 'crashed'}: ${e.message}`); continue; }
         result.failed.push(name);
         console.log(`  ✗ ${name}\n    ${e.step || 'crashed'}: ${e.message}`);
       }
       result.demos++;
     }
-    await Promise.all(browsers.map((b) => b.close()));
+    await within(Promise.all(browsers.map((b) => b.close()))).catch(() => {});
   };
   await Promise.all(Array.from({ length: +o.workers }, worker));
   return result;
