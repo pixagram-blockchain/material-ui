@@ -1,11 +1,11 @@
 import * as React from 'react';
-import { isFragment } from 'react-is';
 import PropTypes from 'prop-types';
 import clsx from 'clsx';
 import { duration, withStyles } from '@pixagram/material-ui-core/styles';
 import Zoom from '@pixagram/material-ui-core/Zoom';
 import Fab from '@pixagram/material-ui-core/Fab';
 import { capitalize, isMuiElement, useForkRef } from '@pixagram/material-ui-core/utils';
+import { isFragment } from '@pixagram/material-ui-core/foundation/utils';
 
 function getOrientation(direction) {
   if (direction === 'up' || direction === 'down') {

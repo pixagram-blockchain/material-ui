@@ -15,6 +15,8 @@ export async function difference(a, b, styleOf) {
     const only = (l, m) => l.filter((v) => !m.includes(v)).slice(0, 5).join('; ');
     return report(`computed style of ${shorten(a.html[css], 120)}`, only(x, y), only(y, x));
   }
+  const order = a.cascade.findIndex((x, i) => x !== b.cascade[i]);
+  if (order >= 0) return report(`order of the style sheets for ${shorten(a.html[order], 120)}`, a.cascade[order], b.cascade[order]);
   const sheets = a.sheets.findIndex((x, i) => x !== b.sheets[i]);
   if (sheets >= 0 || a.sheets.length !== b.sheets.length) { const i = sheets < 0 ? a.sheets.length : sheets; return report(`style sheets ${a.sheets.length} / ${b.sheets.length}`, a.sheets[i], b.sheets[i]); }
   return null;

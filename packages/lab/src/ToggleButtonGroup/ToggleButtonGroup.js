@@ -1,10 +1,10 @@
 import * as React from 'react';
-import { isFragment } from 'react-is';
 import PropTypes from 'prop-types';
 import clsx from 'clsx';
 import isValueSelected from './isValueSelected';
 import { withStyles } from '@pixagram/material-ui-core/styles';
 import { capitalize } from '@pixagram/material-ui-core/utils';
+import { isFragment } from '@pixagram/material-ui-core/foundation/utils';
 
 export const styles = (theme) => ({
   /* Styles applied to the root element. */

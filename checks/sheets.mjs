@@ -54,16 +54,21 @@ for (const engine of o.engines) {
   const of = new Map(b.sheets.map((s) => [s.id, s]));
   let same = 0;
   let rules = 0;
+  let twice = 0;
+  const content = ({ id, ...rest }) => JSON.stringify(rest);
   for (const s of a.sheets) {
     const t = of.get(s.id);
     of.delete(s.id);
+    // The app reaches a few modules of the original packages by two addresses, and gets them, and their sheets, twice.
+    if (!t && b.sheets.some((x) => x.id.replace(/ \d+$/, '') === s.id.replace(/ \d+$/, '') && content(x) === content(s))) { twice++; continue; }
     rules += s.rules ? s.rules.length : 0;
     if (JSON.stringify(s) === JSON.stringify(t)) { same++; continue; }
     const i = t && s.rules && t.rules ? s.rules.findIndex((r, k) => r !== t.rules[k]) : -1;
     console.log(`  ✗ ${s.id}\n      npm   ${String((i < 0 ? s.error || s.classes : s.rules[i])).slice(0, 300)}\n      fork  ${String(!t ? '(no such sheet)' : i < 0 ? t.error || `${t.rules.length} rules, ${t.classes}` : t.rules[i]).slice(0, 300)}`);
   }
   for (const s of of.values()) console.log(`  ✗ ${s.id} exists only in the fork`);
-  failed += a.sheets.length - same + of.size;
-  console.log(`${engine.padEnd(9)} ${same} of ${a.sheets.length} style sheets the same, ${rules} rules (${a.loaded.files} files, ${a.loaded.failed.length} could not be loaded on their own)`);
+  const all = a.sheets.length - twice;
+  failed += all - same + of.size;
+  console.log(`${engine.padEnd(9)} ${same} of ${all} style sheets the same, ${rules} rules (${a.loaded.files} files, ${a.loaded.failed.length} could not be loaded on their own${twice ? `, ${twice} double in the original packages` : ''})`);
 }
 process.exit(failed ? 1 : 0);

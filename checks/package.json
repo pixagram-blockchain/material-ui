@@ -7,10 +7,12 @@
   },
   "scripts": {
     "browsers": "playwright install chromium webkit firefox",
+    "package": "node package.mjs",
     "renders": "node renders.mjs",
     "size": "node size.mjs",
     "language": "node language.mjs",
     "sheets": "node sheets.mjs",
+    "positions": "node positions.mjs",
     "gallery": "node gallery.mjs",
     "app:build": "node app/build.mjs",
     "app:screens": "node app/screens.mjs"
@@ -21,8 +23,10 @@
     "@material-ui/icons": "4.11.3",
     "@material-ui/lab": "4.11.3-deprecations.1",
     "@material-ui/pickers": "3.3.11",
+    "acorn": "8.15.0",
     "date-fns": "2.30.0",
     "esbuild": "0.28.2",
+    "eslint-scope": "8.4.0",
     "playwright": "1.63.0",
     "preact": "10.29.8",
     "prop-types": "15.8.1"

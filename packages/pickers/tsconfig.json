@@ -26,7 +26,8 @@
       "@pixagram/material-ui-core/*": [
         "../core/build/*"
       ]
-    }
+    },
+    "emitDeclarationOnly": true
   },
   "include": [
     "src/**/*.ts*",

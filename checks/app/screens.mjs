@@ -27,13 +27,13 @@ const SCREENS = [
   ['governance, metrics', '/trending+governance-metrics', DESK], ['profile', '/@primerz', DESK], ['wallet', '/@primerz/posts/wallet', DESK],
 ];
 
-// The settings show a turning globe with labels, and how fast each server answers right now.
-const STILL = {
-  settings: () => {
-    document.querySelectorAll('div[style*="translate(-50%, -100%)"]').forEach((e) => e.remove());
-    const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-    while (texts.nextNode()) if (/^\s*\d+\s?ms\s*$/.test(texts.currentNode.data)) texts.currentNode.data = '# ms';
-  },
+// What moves by itself: the motto over the feed changes every few seconds; the settings show a turning globe with labels
+// and how fast each server answers right now.
+const STILL = () => {
+  document.querySelectorAll('span[style*="opacity 700ms"]').forEach((e) => { e.textContent = '#'; });
+  document.querySelectorAll('div[style*="translate(-50%, -100%)"]').forEach((e) => e.remove());
+  const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (texts.nextNode()) if (/^\s*\d+\s?ms\s*$/.test(texts.currentNode.data)) texts.currentNode.data = '# ms';
 };
 
 const o = options({ visits: 6, engine: 'chromium' });
@@ -129,10 +129,8 @@ if (command === 'record') {
     const page = await visit(browser, server.address, screen, time, replay(answers));
     await page.addStyleTag({ content: '*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}' });
     await page.waitForTimeout(400);
-    if (STILL[screen[0]]) await page.evaluate(STILL[screen[0]]);
+    await page.evaluate(STILL);
     const seen = await page.evaluate((code) => new Function(`${code}; return look;`)().snapshot(true), describe);
-    // Sheets are attached in the order things load, which varies; which sheets there are does not.
-    seen.sheets.sort();
     await page.context().close();
     return seen;
   };
@@ -146,7 +144,7 @@ if (command === 'record') {
       for (const a of visits[0]) {
         for (const b of visits[1]) {
           if (found || (a !== pair[0] && b !== pair[1])) continue; // compared before
-          const count = a.html.length === b.html.length ? a.html.filter((x, i) => x !== b.html[i] || a.css[i] !== b.css[i] || a.box[i] !== b.box[i]).length : Infinity;
+          const count = a.html.length === b.html.length ? a.html.filter((x, i) => x !== b.html[i] || a.css[i] !== b.css[i] || a.box[i] !== b.box[i] || a.cascade[i] !== b.cascade[i]).length : Infinity;
           if (count === 0) found = a.html.length;
           else if (!best || count < best.count) best = { count, text: await difference(a, b), of: a.html.length };
         }

@@ -1,10 +1,9 @@
 import * as React from 'react';
 import PropTypes from 'prop-types';
-import { isFragment } from 'react-is';
 import clsx from 'clsx';
 import { withStyles } from '@pixagram/material-ui-core/styles';
 import Avatar from '@pixagram/material-ui-core/Avatar';
-import { chainPropTypes } from '@pixagram/material-ui-core/foundation/utils';
+import { chainPropTypes, isFragment } from '@pixagram/material-ui-core/foundation/utils';
 
 const SPACINGS = {
   small: -16,

@@ -15,6 +15,7 @@ if (LIBRARY === 'fork') {
   };
   const { mui } = config.optimization.splitChunks.cacheGroups;
   mui.test = (module) => /@material-ui|@pixagram[\\/]material-ui-/.test(module.resource || '');
+  mui.minSize = 5000;
 }
 config.plugins.push({
   apply(compiler) {

@@ -1,12 +1,12 @@
 import * as React from 'react';
 import PropTypes from 'prop-types';
-import PopperJs from 'popper.js';
 import { chainPropTypes, refType, HTMLElementType } from '../foundation/utils';
 import { useTheme } from '../foundation/styles';
 import Portal from '../Portal';
 import createChainedFunction from '../utils/createChainedFunction';
 import setRef from '../utils/setRef';
 import useForkRef from '../utils/useForkRef';
+import Positioner from './Positioner';
 
 function flipPlacement(placement, theme) {
   const direction = (theme && theme.direction) || 'ltr';
@@ -38,7 +38,7 @@ const useEnhancedEffect = typeof window !== 'undefined' ? React.useLayoutEffect 
 const defaultPopperOptions = {};
 
 /**
- * Poppers rely on the 3rd party library [Popper.js](https://popper.js.org/docs/v1/) for positioning.
+ * Poppers are placed by `Positioner`, which takes the options of [Popper.js v1](https://popper.js.org/docs/v1/).
  */
 const Popper = React.forwardRef(function Popper(props, ref) {
   const {
@@ -121,7 +121,7 @@ const Popper = React.forwardRef(function Popper(props, ref) {
       }
     }
 
-    const popper = new PopperJs(getAnchorEl(anchorEl), tooltipRef.current, {
+    const popper = new Positioner(getAnchorEl(anchorEl), tooltipRef.current, {
       placement: rtlPlacement,
       ...popperOptions,
       modifiers: {
@@ -205,9 +205,9 @@ const Popper = React.forwardRef(function Popper(props, ref) {
         role="tooltip"
         {...other}
         style={{
-          // Prevents scroll issue, waiting for Popper.js to add this style once initiated.
+          // Prevents scroll issue, waiting for the positioner to add this style once initiated.
           position: 'fixed',
-          // Fix Popper.js display issue
+          // The corner the positioner measures from
           top: 0,
           left: 0,
           display: !open && keepMounted && !transition ? 'none' : null,

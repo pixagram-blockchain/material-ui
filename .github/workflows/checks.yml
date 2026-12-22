@@ -1,8 +1,9 @@
 # Builds the three packages and compares them with the packages they were forked from.
 #
 #   build     install → build → upstream's own test suites
-#   counts    components rendered, weight, language switch: exact numbers with budgets (checks/budgets.json)
-#   sheets    every style sheet of the library and of pixagram.com, rule by rule, in each browser engine
+#   counts    the published files; components rendered and weight, with budgets (checks/budgets.json); language switch
+#   sheets    every style sheet of the library and of pixagram.com, rule by rule, and the positions of 10,000 poppers
+#             against popper.js, in each browser engine
 #   gallery   every demo of Material-UI's documentation, used step by step, in each browser engine
 #
 # The comparison with the real app (app.yml) takes longer and is started by hand.
@@ -44,7 +45,7 @@ jobs:
           retention-days: 14
 
   counts:
-    name: Render counts, weight, language
+    name: Published files, render counts, weight, language
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -53,7 +54,10 @@ jobs:
       - uses: ./.github/actions/browsers
         with:
           engines: chromium
+      - run: npm run package
+        working-directory: checks
       - run: npm run renders
+        if: always()
         working-directory: checks
       - run: npm run size
         if: always()
@@ -63,7 +67,7 @@ jobs:
         working-directory: checks
 
   sheets:
-    name: Style sheets (${{ matrix.engine }})
+    name: Style sheets and positions (${{ matrix.engine }})
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -83,6 +87,9 @@ jobs:
           path: app
           sparse-checkout: src/js
       - run: npm run sheets -- --engine ${{ matrix.engine }} --app ../app
+        working-directory: checks
+      - run: npm run positions -- --engine ${{ matrix.engine }}
+        if: always()
         working-directory: checks
 
   gallery:

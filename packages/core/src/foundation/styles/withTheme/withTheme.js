@@ -1,7 +1,6 @@
 import React from 'react';
 import PropTypes from 'prop-types';
-import hoistNonReactStatics from 'hoist-non-react-statics';
-import { chainPropTypes, getDisplayName } from '../../utils';
+import { chainPropTypes, getDisplayName, hoistStatics } from '../../utils';
 import useTheme from '../useTheme';
 
 export function withThemeCreator(options = {}) {
@@ -46,7 +45,7 @@ export function withThemeCreator(options = {}) {
       WithTheme.displayName = `WithTheme(${getDisplayName(Component)})`;
     }
 
-    hoistNonReactStatics(WithTheme, Component);
+    hoistStatics(WithTheme, Component);
 
     if (process.env.NODE_ENV !== 'production') {
       // Exposed for test purposes.

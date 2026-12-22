@@ -1,7 +1,7 @@
 import * as React from 'react';
-import PopperJs, { ReferenceObject } from 'popper.js';
 import { Omit } from '..';
 import { PortalProps } from '../Portal';
+import Positioner, { ReferenceObject } from './Positioner';
 
 export type PopperPlacementType =
   | 'bottom-end'
@@ -77,13 +77,13 @@ export interface PopperProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 
    */
   placement?: PopperPlacementType;
   /**
-   * Options provided to the [`popper.js`](https://popper.js.org/docs/v1/) instance.
+   * Options of the positioner: those of [Popper.js v1](https://popper.js.org/docs/v1/#Popper.Defaults).
    */
   popperOptions?: object;
   /**
    * A ref that points to the used popper instance.
    */
-  popperRef?: React.Ref<PopperJs>;
+  popperRef?: React.Ref<Positioner>;
   /**
    * Help supporting a react-transition-group/Transition component.
    */
@@ -91,7 +91,7 @@ export interface PopperProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 
 }
 
 /**
- * Poppers rely on the 3rd party library [Popper.js](https://popper.js.org/docs/v1/) for positioning.
+ * Poppers are placed by `Positioner`, which takes the options of [Popper.js v1](https://popper.js.org/docs/v1/).
  * Demos:
  *
  * - [Autocomplete](https://mui.com/components/autocomplete/)

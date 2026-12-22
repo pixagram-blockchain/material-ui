@@ -1,8 +1,7 @@
 import * as React from 'react';
 import PropTypes from 'prop-types';
-import { getDisplayName } from '../foundation/utils';
+import { getDisplayName, hoistStatics } from '../foundation/utils';
 import { getThemeProps } from '../foundation/styles';
-import hoistNonReactStatics from 'hoist-non-react-statics';
 import useTheme from '../styles/useTheme';
 import { keys as breakpointKeys } from '../styles/createBreakpoints';
 import useMediaQuery from '../useMediaQuery';
@@ -106,7 +105,7 @@ const withWidth = (options = {}) => (Component) => {
     WithWidth.displayName = `WithWidth(${getDisplayName(Component)})`;
   }
 
-  hoistNonReactStatics(WithWidth, Component);
+  hoistStatics(WithWidth, Component);
 
   return WithWidth;
 };

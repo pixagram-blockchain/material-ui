@@ -1,7 +1,7 @@
 /* eslint-disable react/prefer-stateless-function */
 import React from 'react';
 import { expect } from 'chai';
-import getDisplayName, { getFunctionName } from './getDisplayName';
+import getDisplayName from './getDisplayName';
 
 describe('utils/getDisplayName.js', () => {
   describe('getDisplayName', () => {
@@ -63,19 +63,6 @@ describe('utils/getDisplayName.js', () => {
       expect(getDisplayName()).to.equal(undefined);
       expect(getDisplayName({})).to.equal(undefined);
       expect(getDisplayName(false)).to.equal(undefined);
-    });
-  });
-
-  describe('getFunctionName', () => {
-    it('gets the name of a function', () => {
-      function SomeFunction() {
-        return <div />;
-      }
-
-      const SomeOtherFunction = () => <div />;
-
-      expect(getFunctionName(SomeFunction)).to.equal('SomeFunction');
-      expect(getFunctionName(SomeOtherFunction)).to.equal('SomeOtherFunction');
     });
   });
 });

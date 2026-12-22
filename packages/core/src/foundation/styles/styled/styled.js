@@ -1,8 +1,7 @@
 import React from 'react';
 import clsx from 'clsx';
 import PropTypes from 'prop-types';
-import { chainPropTypes, getDisplayName } from '../../utils';
-import hoistNonReactStatics from 'hoist-non-react-statics';
+import { chainPropTypes, getDisplayName, hoistStatics } from '../../utils';
 import makeStyles from '../makeStyles';
 
 function omit(input, fields) {
@@ -140,7 +139,7 @@ export default function styled(Component) {
       StyledComponent.displayName = `Styled(${classNamePrefix})`;
     }
 
-    hoistNonReactStatics(StyledComponent, Component);
+    hoistStatics(StyledComponent, Component);
 
     return StyledComponent;
   };

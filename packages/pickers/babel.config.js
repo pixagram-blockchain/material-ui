@@ -1,16 +1,14 @@
-// The build of the pickers: upstream's babel.config.js at v3.3.11.
+const targets = require('../../tools/browsers');
+
 module.exports = {
   presets: [
-    '@babel/preset-react',
+    ['@babel/preset-react', { useSpread: true }],
     '@babel/preset-typescript',
-    // Upstream had no .browserslistrc here; the one at the root is for core and lab.
-    ['@babel/preset-env', { modules: false, ignoreBrowserslistConfig: true }],
+    ['@babel/preset-env', { targets, ignoreBrowserslistConfig: true, modules: false }],
   ],
   plugins: [
     'optimize-clsx',
     ['@babel/plugin-proposal-class-properties', { loose: true }],
-    ['@babel/plugin-transform-runtime'],
-    '@babel/plugin-transform-object-assign',
-    './remove-prop-types.js',
+    '../../tools/stripPropTypes.js',
   ],
 };

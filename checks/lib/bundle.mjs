@@ -20,6 +20,7 @@ export const forkAliases = {
   '@material-ui/lab': '@pixagram/material-ui-lab',
   '@material-ui/pickers': '@pixagram/material-ui-pickers',
   '@material-ui/styles': '@pixagram/material-ui-core/foundation/styles',
+  '@material-ui/icons': '@material-ui/icons/esm',
   // Not needed by the app, only by a few of the demos.
   '@material-ui/system': '@pixagram/material-ui-core/foundation/system',
 };

@@ -1,7 +1,6 @@
 import React from 'react';
 import PropTypes from 'prop-types';
-import hoistNonReactStatics from 'hoist-non-react-statics';
-import { chainPropTypes, getDisplayName } from '../../utils';
+import { chainPropTypes, getDisplayName, hoistStatics } from '../../utils';
 import makeStyles from '../makeStyles';
 import getThemeProps from '../getThemeProps';
 import useTheme from '../useTheme';
@@ -98,7 +97,7 @@ const withStyles = (stylesOrCreator, options = {}) => (Component) => {
     WithStyles.displayName = `WithStyles(${getDisplayName(Component)})`;
   }
 
-  hoistNonReactStatics(WithStyles, Component);
+  hoistStatics(WithStyles, Component);
 
   if (process.env.NODE_ENV !== 'production') {
     // Exposed for test purposes.

@@ -17,20 +17,18 @@
   "scripts": {
     "setup": "npm ci --ignore-scripts && npm ci --ignore-scripts --legacy-peer-deps --prefix packages/pickers",
     "build": "node tools/build.mjs",
-    "parity": "node tools/parity.mjs",
+    "changes": "node tools/changes.mjs",
     "test": "npm run test:mui && npm run test:pickers",
     "test:mui": "cross-env NODE_ENV=test mocha \"packages/lab/**/*.test.js\" \"tools/**/*.test.js\" \"packages/core/**/*.test.js\" --exclude \"**/node_modules/**\"",
     "test:pickers": "npm test --prefix packages/pickers",
     "setup:checks": "npm ci --ignore-scripts --legacy-peer-deps --prefix checks && npm run browsers --prefix checks",
-    "check": "npm run renders --prefix checks && npm run size --prefix checks && npm run language --prefix checks && npm run sheets --prefix checks && npm run gallery --prefix checks"
+    "check": "npm run package --prefix checks && npm run renders --prefix checks && npm run size --prefix checks && npm run language --prefix checks && npm run sheets --prefix checks && npm run positions --prefix checks && npm run gallery --prefix checks"
   },
   "devDependencies": {
     "@babel/cli": "7.10.1",
     "@babel/core": "7.10.2",
     "@babel/helper-module-imports": "7.10.1",
     "@babel/plugin-proposal-class-properties": "7.10.1",
-    "@babel/plugin-proposal-object-rest-spread": "7.10.1",
-    "@babel/plugin-transform-object-assign": "7.10.1",
     "@babel/plugin-transform-react-constant-elements": "7.10.1",
     "@babel/plugin-transform-runtime": "7.10.1",
     "@babel/preset-env": "7.10.2",
@@ -50,7 +48,6 @@
     "babel-plugin-react-remove-properties": "0.3.0",
     "babel-plugin-tester": "9.2.0",
     "babel-plugin-transform-dev-warning": "0.1.1",
-    "babel-plugin-transform-react-remove-prop-types": "0.4.24",
     "chai": "4.2.0",
     "chai-dom": "1.8.2",
     "cross-env": "7.0.2",
@@ -60,6 +57,7 @@
     "enzyme-adapter-react-16": "1.15.2",
     "format-util": "1.0.5",
     "glob": "7.1.6",
+    "hoist-non-react-statics": "3.3.2",
     "jsdom": "16.4.0",
     "lodash": "4.17.15",
     "mocha": "7.2.0",

@@ -78,9 +78,11 @@ Built first, run on every push, in GitHub Actions. All of it is in [checks](chec
 | Check | What it compares |
 | --- | --- |
 | Upstream's tests | 2,941 tests for core and lab, 84 for the pickers (`npm test`) |
-| Parity | every built file against npm's; lists what we changed (`npm run parity`) |
+| Changes | every source file against upstream's; lists what we changed (`npm run changes`) |
+| Published files | syntax, names, imports, dependencies, and every address the app uses |
 | Gallery | 494 demos of Material-UI's documentation, used step by step in Chromium, WebKit and Firefox: elements, attributes, positions, computed styles, focus, style sheets |
-| Style sheets | all 384 sheets of the library and the app, rule by rule (10,439 rules), in the three engines |
+| Style sheets | all 383 sheets of the library and the app, rule by rule (10,415 rules), in the three engines |
+| Positions | 10,000 poppers per engine against popper.js |
 | Render count | components rendered to show and to change 15 typical things; exact, so it can fail a build |
 | Size | weight of what the app imports, for the first page and altogether; exact as well |
 | Language switch | Material-UI's built-in texts follow the app's language |
@@ -96,27 +98,29 @@ Timings vary from run to run, so they inform decisions but do not fail a build. 
 They go from mechanical to delicate. Each phase is one release of the three packages, with the same version number,
 and the app can stay on any of them.
 
-### Phase 1 · 4.12.4 · Swap it in
+### Phase 1 · 4.12.4 · Swap it in · done
 
-Nothing but names. Four alias lines in `webpack.config.js`, no source file touched (see the README). Done and tested
-in a copy of the app: no module of the old packages is left in the bundle, and the screens are the same.
+Nothing but names: the build was identical to the 1,598 files npm serves.
 
 The pickers were written for core 4.9 and use two names that 4.12 calls deprecated (`fade`, `justify`). That only logs
 messages in development; phase 6 fixes it.
 
-**Gate:** section 3, all green. **Going back:** remove the four lines.
+### Phase 2 · 4.13 · Weight · done
 
-### Phase 2 · 4.13 · Weight
+1. **One modern build.** ES modules only, in current syntax, for the browsers in the app's own `browserslist`. No second
+   CommonJS copy, no ES5 helpers. It makes nothing faster by itself.
+2. **popper.js out.** Its replacement gives the same positions in 10,000 random cases per engine: anchors, sizes, window
+   edges, scrolled pages, fractions of pixels.
+3. **Small packages out:** `react-is`, `hoist-non-react-statics`, `prop-types`, Babel's runtime.
 
-1. **One modern build.** ES modules only, in current syntax, with an `exports` map, for the browsers in the app's own
-   `browserslist`. No second CommonJS copy, no ES5 helpers. Measured: start-up bundle 1,000 → 950 KB, 243 → 236 KB
-   with Brotli. It makes nothing faster by itself.
-2. **popper.js out.** 20 KB for placement, flipping, staying on screen and an arrow. Used by `Tooltip`,
-   `Autocomplete` and one direct `Popper`. Its replacement has to give the same pixel positions as popper.js over a
-   grid of anchors, sizes and window edges.
-3. **Small packages out of the start-up bundle:** `react-is`, `hoist-non-react-statics`, `prop-types`.
+| Production build of the app | Before | 4.13 |
+| --- | --- | --- |
+| Start-up bundle, minified | 999.6 KB | 923.7 KB |
+| The same with Brotli | 243 KB | 231 KB |
+| Material-UI in it | 257 KB | 191 KB |
+| Material-UI in the chunks that load later (with `minSize: 5000`, see the README) | 1,047 KB | 506 KB |
 
-**Gate:** start-up bundle at or under 935 KB.
+**Gate:** start-up bundle at or under 935 KB. Reached, with every check of section 3 green.
 
 ### Phase 3 · 4.14 · Style engine
 
@@ -128,7 +132,7 @@ messages in development; phase 6 fixes it.
    table is enough (`appearance`, `user-select`, `backdrop-filter`, `mask`, `print-color-adjust`…).
 4. **`Box`.** Today each `Box` creates a style sheet of its own. Equal styles will share one class. 70 uses.
 
-**Gate:** 384 of 384 sheets identical, in Chromium, WebKit and Firefox. If that is not reached, JSS stays and points 1
+**Gate:** 383 of 383 sheets identical, in Chromium, WebKit and Firefox. If that is not reached, JSS stays and points 1
 and 4 ship alone.
 
 ### Phase 4 · 4.15 · The components everything is made of
@@ -184,16 +188,16 @@ Measured in the full app with recorded data, on a slow CPU. The prototype holds 
 | Loading the feed, JavaScript without WebAssembly | 5.4 s | 5.5 s, within the noise |
 | Scrolling the recorded feed to the end and back | | no difference |
 
-So the fork makes opening things faster and the start-up bundle smaller: an estimated 905 KB once phase 3 is out (950
-measured, less popper.js and JSS). It will not make the feed load or scroll noticeably faster. Loading: Material-UI is
+So the fork makes opening things faster and the start-up bundle smaller: 924 KB with phase 2, an estimated 899 KB once
+JSS is out. It will not make the feed load or scroll noticeably faster. Loading: Material-UI is
 0.6 s of those 5.4 s, and more than half of that is the style engine building its sheets, which phase 3.2 shortens.
 Scrolling: the app already keeps its cards alive, and mounted only 7 new ones on the whole way.
 
 ## 7. Seen on the way, outside this fork
 
 1. **Duplicates in the app's chunks.** In `webpack.config.js`, the `mui` group has `minSize: 50000`; the comment above it
-   says 5 KB. With 50,000, `Slider` is in 13 chunks and `Tabs` in 10. With 5,000, Material-UI in the lazy chunks goes
-   from 1,047 to 512 KB, for 20 more files.
+   says 5 KB. With 50,000, `Slider` is in 13 chunks and `Tabs` in 10. Setting it to 5,000 halves the Material-UI code in
+   the lazy chunks, with today's packages as well; with 4.13 it is part of the swap (see the README).
 2. **The wallet's benchmark blocks the first visit.** `autoTuneParams` in `pq-secure-vault.js` times Argon2 on the main
    thread while the page loads: 0.5 s here, 5.7 to 7.5 s on a slow CPU. It runs on a first visit and then every
    seven days. In a worker, or at the first log-in, it would block nothing.

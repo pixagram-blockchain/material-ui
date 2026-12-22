@@ -7,9 +7,9 @@ import { ThemeProvider, createTheme } from '@pixagram/material-ui-core/styles';
 import describeConformance from 'test/utils/describeConformance';
 import { createClientRender, fireEvent } from 'test/utils/createClientRender';
 import consoleErrorMock from 'test/utils/consoleErrorMock';
-import PopperJs from 'popper.js';
 import Grow from '../Grow';
 import Popper from './Popper';
+import Positioner from './Positioner';
 
 describe('<Popper />', () => {
   const mount = createMount();
@@ -235,12 +235,12 @@ describe('<Popper />', () => {
       const ref1 = React.createRef();
       const ref2 = React.createRef();
       const { setProps } = render(<Popper {...defaultProps} popperRef={ref1} />);
-      expect(ref1.current instanceof PopperJs).to.equal(true);
+      expect(ref1.current instanceof Positioner).to.equal(true);
       setProps({
         popperRef: ref2,
       });
       expect(ref1.current).to.equal(null);
-      expect(ref2.current instanceof PopperJs).to.equal(true);
+      expect(ref2.current instanceof Positioner).to.equal(true);
     });
   });
 

@@ -31,14 +31,15 @@ const LIVELY = `color background-color background-image box-shadow opacity trans
   border-top-width border-right-width border-bottom-width border-left-width border-top-style border-bottom-style border-top-left-radius
   text-decoration-line text-overflow white-space font-size font-weight line-height letter-spacing fill stroke-dasharray stroke-dashoffset
   width height max-width max-height min-height top right bottom left z-index overflow-x overflow-y clip-path filter
-  margin-top margin-right margin-bottom margin-left padding-top padding-right padding-bottom padding-left
+  padding-top padding-right padding-bottom padding-left
   transition-property transition-duration transition-delay transition-timing-function animation-name animation-duration`.split(/\s+/);
 
 function styleText(e, pseudo, every) {
   const c = getComputedStyle(e, pseudo);
-  const names = every ? c : LIVELY;
+  const names = every ? [...c].sort() : LIVELY; // Chromium lists custom properties in no particular order
   let s = '';
-  for (let i = 0; i < names.length; i++) s += `${names[i]}:${c.getPropertyValue(names[i])};`;
+  // Asked for an `auto` margin, Chromium answers now with its size, now with 0. Positions and rules cover margins.
+  for (let i = 0; i < names.length; i++) if (!names[i].startsWith('margin')) s += `${names[i]}:${c.getPropertyValue(names[i])};`;
   return s;
 }
 
@@ -48,11 +49,31 @@ function styles(e, every) {
   return normal(s);
 }
 
+/** The order in which a script sets inline styles does not matter, only what they add up to. */
+const valueOf = ({ name, value }) => (name === 'style' ? value.split(/;\s*(?![^(]*\))/).filter(Boolean).sort().join('; ') : value);
+
 function describe(e) {
-  const attributes = [...e.attributes].map((a) => `${a.name}="${normal(a.value)}"`).sort().join(' ');
+  const attributes = [...e.attributes].map((a) => `${a.name}="${normal(valueOf(a))}"`).sort().join(' ');
   const text = [...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.data).join('|');
   const state = 'value' in e && e.nodeName !== 'LI' ? ` value=${JSON.stringify(e.value)} checked=${e.checked} indeterminate=${e.indeterminate}` : '';
   return `<${e.nodeName.toLowerCase()} ${attributes}>${text}${state}${e === document.activeElement ? ' FOCUSED' : ''}`;
+}
+
+/**
+ * For every element, the style sheets that have something to say about it, in the order in which they win. Sheets that
+ * never meet on one element may trade places; two that do must not.
+ */
+function cascade(list) {
+  const rules = [];
+  // As if every element were pointed at, focused and pressed: those rules count too.
+  const calm = (selector) => selector.replace(/::[\w-]+(\([^)]*\))?|:(hover|active|focus(-within|-visible)?|visited|before|after)\b/g, '');
+  const isValid = (selector) => { try { document.body.matches(selector); return true; } catch (e) { return false; } };
+  const read = (sheet, group) => [...group.cssRules].forEach((rule) => {
+    if (rule.selectorText && isValid(calm(rule.selectorText))) rules.push([sheet, calm(rule.selectorText)]);
+    if (rule.media || rule.conditionText) read(sheet, rule);
+  });
+  [...document.querySelectorAll('style')].forEach((style, i) => read(`${i} ${style.getAttribute('data-meta')}`, style.sheet));
+  return list.map((e) => [...new Set(rules.filter(([, selector]) => e.matches(selector)).map(([sheet]) => sheet))].map((sheet) => sheet.replace(/^\d+ /, '')).join(' < '));
 }
 
 /** Elements, their positions and sizes, their computed styles (as hashes) and the style sheets on the page. */
@@ -60,11 +81,12 @@ export function snapshot(every) {
   finishAnimations();
   const list = elements();
   return {
+    cascade: every ? cascade(list) : [],
     html: list.map(describe),
     box: list.map((e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map((n) => +n.toFixed(2)).join(' '); }),
     css: list.map((e) => hash(styles(e, every))),
     body: describe(document.body),
-    sheets: [...document.querySelectorAll('style')].map((s) => `${s.getAttribute('data-meta')} ${normal([...s.sheet.cssRules].map((r) => r.cssText).join('\n'))}`),
+    sheets: [...document.querySelectorAll('style')].map((s) => `${s.getAttribute('data-meta')} ${normal([...s.sheet.cssRules].map((r) => r.cssText).join('\n'))}`).sort(),
   };
 }
 

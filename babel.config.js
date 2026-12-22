@@ -1,61 +1,52 @@
-// The build of core and lab: upstream's babel.config.js at v4.12.4 with the paths of this
-// repository. It must stay as it is until the parity check (tools/parity.mjs) is retired:
-// the check compares our output with the files npm serves for @material-ui, byte for byte.
+// One configuration for core and lab. BABEL_ENV=build makes the published modules; the tests run the sources through
+// the same compiler, as CommonJS.
 const path = require('path');
+const targets = require('./tools/browsers');
 
-const errorCodesPath = path.resolve(__dirname, './tools/macros/error-codes.json');
-
-let defaultPresets;
-
-// `es` keeps the syntax of the source (ES2018), the other formats compile to ES5.
-if (process.env.BABEL_ENV === 'es') {
-  defaultPresets = [];
-} else {
-  defaultPresets = [
-    [
-      '@babel/preset-env',
-      {
-        bugfixes: true,
-        modules: process.env.BABEL_ENV === 'esm' ? false : 'commonjs',
-      },
-    ],
-  ];
-}
-
-const defaultAlias = {
-  '@pixagram/material-ui-core': './packages/core/src',
-  '@pixagram/material-ui-lab': './packages/lab/src',
-};
-
-const productionPlugins = [
-  '@babel/plugin-transform-react-constant-elements',
-  'babel-plugin-transform-dev-warning',
-  ['babel-plugin-react-remove-properties', { properties: ['data-mui-test'] }],
-  ['babel-plugin-transform-react-remove-prop-types', { mode: 'unsafe-wrap' }],
-];
+const build = process.env.BABEL_ENV === 'build';
 
 module.exports = {
-  presets: defaultPresets.concat(['@babel/preset-react', '@babel/preset-typescript']),
+  presets: [
+    [
+      '@babel/preset-env',
+      { targets, ignoreBrowserslistConfig: true, bugfixes: true, modules: build ? false : 'commonjs' },
+    ],
+    ['@babel/preset-react', { useSpread: true }],
+    '@babel/preset-typescript',
+  ],
   plugins: [
-    ['babel-plugin-macros', { muiError: { errorCodesPath, missingError: 'annotate' } }],
+    // Error messages become numbers in production.
+    [
+      'babel-plugin-macros',
+      {
+        muiError: {
+          errorCodesPath: path.resolve(__dirname, './tools/macros/error-codes.json'),
+          missingError: 'annotate',
+        },
+      },
+    ],
     'babel-plugin-optimize-clsx',
     ['@babel/plugin-proposal-class-properties', { loose: true }],
-    ['@babel/plugin-proposal-object-rest-spread', { loose: true }],
-    ['@babel/plugin-transform-runtime', { version: '^7.4.4' }],
-    '@babel/plugin-transform-object-assign',
+    ...(build
+      ? [
+          '@babel/plugin-transform-react-constant-elements',
+          'babel-plugin-transform-dev-warning',
+          ['babel-plugin-react-remove-properties', { properties: ['data-mui-test'] }],
+          './tools/stripPropTypes.js',
+          './tools/fullSpecifiers.js',
+        ]
+      : [
+          [
+            'babel-plugin-module-resolver',
+            {
+              root: ['./'],
+              alias: {
+                '@pixagram/material-ui-core': './packages/core/src',
+                '@pixagram/material-ui-lab': './packages/lab/src',
+              },
+            },
+          ],
+        ]),
   ],
-  ignore: [/@babel[\\|/]runtime/],
-  env: {
-    cjs: { plugins: productionPlugins },
-    esm: {
-      plugins: [...productionPlugins, ['@babel/plugin-transform-runtime', { useESModules: true }]],
-    },
-    es: {
-      plugins: [...productionPlugins, ['@babel/plugin-transform-runtime', { useESModules: true }]],
-    },
-    test: {
-      sourceMaps: 'both',
-      plugins: [['babel-plugin-module-resolver', { root: ['./'], alias: defaultAlias }]],
-    },
-  },
+  ...(build ? {} : { sourceMaps: 'both' }),
 };

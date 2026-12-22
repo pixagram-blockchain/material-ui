@@ -1,8 +1,7 @@
 import * as React from 'react';
-import { isFragment } from 'react-is';
 import PropTypes from 'prop-types';
 import clsx from 'clsx';
-import { HTMLElementType } from '../foundation/utils';
+import { HTMLElementType, isFragment } from '../foundation/utils';
 import withStyles from '../styles/withStyles';
 import Popover from '../Popover';
 import MenuList from '../MenuList';

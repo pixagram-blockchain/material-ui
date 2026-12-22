@@ -1,6 +1,9 @@
 // Creates packages/{core,lab,pickers} from the untouched upstream checkouts.
 //
-//   node tools/import-upstream.mjs <material-ui checkout> <material-ui-pickers checkout>
+//   node tools/import-upstream.mjs <material-ui checkout> <material-ui-pickers checkout> <folder to write to>
+//
+// This is how the repository started (4.12.4). Since 4.13 its sources have changes of their own, which this would
+// undo: tools/changes.mjs runs it into an empty folder to list them.
 //
 // It copies and renames; it does not edit code. Four small upstream packages
 // that core cannot work without (styles, system, utils, types) move into
@@ -16,12 +19,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
 import { renameSpecifiers } from './rename.mjs';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const [mui, pickers] = process.argv.slice(2).map((p) => path.resolve(p));
-if (!mui || !pickers) throw new Error('usage: import-upstream.mjs <material-ui> <material-ui-pickers>');
+const [mui, pickers, root] = process.argv.slice(2).map((p) => path.resolve(p));
+if (!root) throw new Error('usage: import-upstream.mjs <material-ui> <material-ui-pickers> <folder to write to>');
 
 const COPY = [
   [mui, 'packages/material-ui/src', 'packages/core/src'],

@@ -5,6 +5,8 @@ export { default as elementTypeAcceptingRef } from './elementTypeAcceptingRef';
 export { default as exactProp } from './exactProp';
 export { default as formatMuiErrorMessage } from './formatMuiErrorMessage';
 export { default as getDisplayName } from './getDisplayName';
+export { default as hoistStatics } from './hoistStatics';
 export { default as HTMLElementType } from './HTMLElementType';
+export { default as isFragment } from './isFragment';
 export { default as ponyfillGlobal } from './ponyfillGlobal';
 export { default as refType } from './refType';

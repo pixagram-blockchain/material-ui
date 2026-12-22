@@ -72,7 +72,7 @@ for (const list of ['start-up', 'everything']) {
   const result = await esbuild.build({
     stdin: { contents, resolveDir: checks },
     outfile: path.join(out, `size-${list}.${o.library}.js`),
-    bundle: true, minify: true, format: 'esm', platform: 'browser', target: ['chrome80', 'edge80', 'firefox74', 'safari14'], legalComments: 'none',
+    bundle: true, minify: true, format: 'esm', platform: 'browser', target: ['chrome80', 'edge80', 'firefox74', 'safari14'], supported: { destructuring: true }, legalComments: 'none',
     mainFields: ['browser', 'module', 'main'], absWorkingDir: checks, nodePaths: [path.join(checks, '.stage/node_modules'), path.join(checks, 'node_modules')],
     define: { 'process.env.NODE_ENV': '"production"', global: 'globalThis' },
     alias: o.library === 'fork' ? forkAliases : {},

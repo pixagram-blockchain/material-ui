@@ -1,11 +1,10 @@
 import * as React from 'react';
-import { isFragment } from 'react-is';
 import PropTypes from 'prop-types';
 import clsx from 'clsx';
 import MuiError from '../../../../tools/macros/MuiError.macro';
 import ownerDocument from '../utils/ownerDocument';
 import capitalize from '../utils/capitalize';
-import { refType } from '../foundation/utils';
+import { refType, isFragment } from '../foundation/utils';
 import Menu from '../Menu/Menu';
 import { isFilled } from '../InputBase/utils';
 import useForkRef from '../utils/useForkRef';

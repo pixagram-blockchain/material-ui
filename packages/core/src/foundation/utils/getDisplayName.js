@@ -1,13 +1,6 @@
-import { ForwardRef, Memo } from 'react-is';
-
-// Simplified polyfill for IE 11 support
-// https://github.com/JamesMGreene/Function.name/blob/58b314d4a983110c3682f1228f845d39ccca1817/Function.name.js#L3
-const fnNameMatchRegex = /^\s*function(?:\s|\s*\/\*.*\*\/\s*)+([^(\s/]*)\s*/;
-export function getFunctionName(fn) {
-  const match = `${fn}`.match(fnNameMatchRegex);
-  const name = match && match[1];
-  return name || '';
-}
+// The marks React puts on what forwardRef() and memo() return.
+const ForwardRef = Symbol.for('react.forward_ref');
+const Memo = Symbol.for('react.memo');
 
 /**
  * @param {function} Component
@@ -15,7 +8,7 @@ export function getFunctionName(fn) {
  * @returns {string | undefined}
  */
 function getFunctionComponentName(Component, fallback = '') {
-  return Component.displayName || Component.name || getFunctionName(Component) || fallback;
+  return Component.displayName || Component.name || fallback;
 }
 
 function getWrappedName(outerType, innerType, wrapperName) {
@@ -28,7 +21,7 @@ function getWrappedName(outerType, innerType, wrapperName) {
 /**
  * cherry-pick from
  * https://github.com/facebook/react/blob/769b1f270e1251d9dbdce0fcbd9e92e502d059b8/packages/shared/getComponentName.js
- * originally forked from recompose/getDisplayName with added IE 11 support
+ * originally forked from recompose/getDisplayName
  *
  * @param {React.ReactType} Component
  * @returns {string | undefined}
