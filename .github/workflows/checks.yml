@@ -1,0 +1,104 @@
+# Builds the three packages and compares them with the packages they were forked from.
+#
+#   build     install → build → upstream's own test suites
+#   counts    components rendered, weight, language switch: exact numbers with budgets (checks/budgets.json)
+#   sheets    every style sheet of the library and of pixagram.com, rule by rule, in each browser engine
+#   gallery   every demo of Material-UI's documentation, used step by step, in each browser engine
+#
+# The comparison with the real app (app.yml) takes longer and is started by hand.
+name: Checks
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build and upstream's tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            packages/pickers/package-lock.json
+      - run: npm run setup
+      - run: npm run build
+      - run: npm test
+      - name: Keep the packages for the other jobs
+        uses: actions/upload-artifact@v7
+        with:
+          name: packages
+          path: packages/*/build
+          retention-days: 14
+
+  counts:
+    name: Render counts, weight, language
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/browsers
+        with:
+          engines: chromium
+      - run: npm run renders
+        working-directory: checks
+      - run: npm run size
+        if: always()
+        working-directory: checks
+      - run: npm run language
+        if: always()
+        working-directory: checks
+
+  sheets:
+    name: Style sheets (${{ matrix.engine }})
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit, firefox]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/browsers
+        with:
+          engines: ${{ matrix.engine }}
+      - name: Get the app's source, for its own style sheets
+        uses: actions/checkout@v7
+        with:
+          repository: pixagram-blockchain/pixagram-blockchain.github.io
+          path: app
+          sparse-checkout: src/js
+      - run: npm run sheets -- --engine ${{ matrix.engine }} --app ../app
+        working-directory: checks
+
+  gallery:
+    name: Gallery (${{ matrix.engine }}, ${{ matrix.part }} of 3)
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit, firefox]
+        part: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/browsers
+        with:
+          engines: ${{ matrix.engine }}
+      - run: npm run gallery -- --engine ${{ matrix.engine }} --shard ${{ matrix.part }}/3
+        working-directory: checks

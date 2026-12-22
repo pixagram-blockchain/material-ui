@@ -73,21 +73,21 @@ These are the points where a faster version could silently break the app. Each o
 
 ## 3. Phase 0: the safety net
 
-Built first, run on every change, in GitHub Actions.
+Built first, run on every push, in GitHub Actions. All of it is in [checks](checks/README.md).
 
-| Check | What it compares | State |
-| --- | --- | --- |
-| Upstream's tests | 2,941 tests for core and lab, 84 for the pickers | passing, `npm test` |
-| Parity | every built file against npm's; lists what we changed | done, `npm run parity` |
-| Style sheets | all 361 static sheets of the library and the app, rule by rule (9,951 rules) | harness works, to be moved here |
-| Real screens | 13 recorded screens of pixagram.com: HTML and computed style of every element | harness works, to be moved here |
-| Render count | components rendered per mount and update, 14 cases; exact, so it can fail a build | harness works, to be moved here |
-| Language switch | Material-UI's built-in texts follow the app's language | to write |
-| Size | minified and compressed weight of what the app imports | to write |
-| Safari and Firefox | sheets and screens in WebKit and Firefox | to write; needs GitHub Actions |
+| Check | What it compares |
+| --- | --- |
+| Upstream's tests | 2,941 tests for core and lab, 84 for the pickers (`npm test`) |
+| Parity | every built file against npm's; lists what we changed (`npm run parity`) |
+| Gallery | 494 demos of Material-UI's documentation, used step by step in Chromium, WebKit and Firefox: elements, attributes, positions, computed styles, focus, style sheets |
+| Style sheets | all 384 sheets of the library and the app, rule by rule (10,439 rules), in the three engines |
+| Render count | components rendered to show and to change 15 typical things; exact, so it can fail a build |
+| Size | weight of what the app imports, for the first page and altogether; exact as well |
+| Language switch | Material-UI's built-in texts follow the app's language |
+| The app itself | its start-up bundle, and 13 recorded screens: HTML, positions and computed style of every element. Takes 20 minutes, so it is started by hand before a release |
 
-The app is not identical from one visit to the next (rotating tagline, idle-time work), so the screen check visits
-each screen several times and looks for equal visits.
+The app is not identical from one visit to the next (rotating tagline, idle-time work), so its screens are visited
+until one visit with each library is the same.
 
 Timings vary from run to run, so they inform decisions but do not fail a build. Render counts and sizes do.
 
@@ -120,7 +120,7 @@ messages in development; phase 6 fixes it.
 
 ### Phase 3 · 4.14 · Style engine
 
-1. **Sheets stay.** Of the 362 style sheets in the library and the app, only `Box` has values that depend on props.
+1. **Sheets stay.** Of the 362 style sheets of the library and the app that the prototype read, only `Box` has values that depend on props.
    The others are attached once per theme and kept, with no bookkeeping per component instance.
 2. **JSS out.** A small compiler turns style objects into CSS. A first version, 6 KB against JSS's 32, already gives
    the same rules as JSS on 359 of 361 sheets; the other two differ in the number of a generated keyframe name.
@@ -128,7 +128,7 @@ messages in development; phase 6 fixes it.
    table is enough (`appearance`, `user-select`, `backdrop-filter`, `mask`, `print-color-adjust`…).
 4. **`Box`.** Today each `Box` creates a style sheet of its own. Equal styles will share one class. 70 uses.
 
-**Gate:** 361 of 361 sheets identical, in Chromium, WebKit and Firefox. If that is not reached, JSS stays and points 1
+**Gate:** 384 of 384 sheets identical, in Chromium, WebKit and Firefox. If that is not reached, JSS stays and points 1
 and 4 ship alone.
 
 ### Phase 4 · 4.15 · The components everything is made of

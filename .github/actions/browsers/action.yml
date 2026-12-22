@@ -1,0 +1,25 @@
+name: Browsers and built packages
+description: Installs what the checks need and brings in the packages built by the first job.
+inputs:
+  engines:
+    description: chromium, webkit, firefox or several of them, separated by spaces
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v7
+      with:
+        node-version: 22
+        cache: npm
+        cache-dependency-path: checks/package-lock.json
+    - run: npm ci --ignore-scripts --legacy-peer-deps
+      shell: bash
+      working-directory: checks
+    # esbuild's own install step only swaps in a faster way to start it; it works without.
+    - run: npx playwright install --with-deps ${{ inputs.engines }}
+      shell: bash
+      working-directory: checks
+    - uses: actions/download-artifact@v8
+      with:
+        name: packages
+        path: packages

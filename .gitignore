@@ -2,3 +2,8 @@ node_modules
 build
 *.tgz
 .DS_Store
+
+# checks: what they build, download and record
+checks/.out
+checks/.stage
+checks/.upstream

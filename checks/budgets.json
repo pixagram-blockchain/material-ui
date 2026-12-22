@@ -1,0 +1,74 @@
+{
+  "renders": {
+    "Typography": [
+      2,
+      2
+    ],
+    "Icon": [
+      4,
+      4
+    ],
+    "ButtonBase": [
+      10,
+      3
+    ],
+    "Button": [
+      12,
+      5
+    ],
+    "IconButton with an icon": [
+      16,
+      5
+    ],
+    "the same in a Tooltip": [
+      26,
+      8
+    ],
+    "Fade": [
+      7,
+      3
+    ],
+    "Box": [
+      1,
+      1
+    ],
+    "ListItem": [
+      27,
+      15
+    ],
+    "TextField": [
+      14,
+      14
+    ],
+    "Checkbox": [
+      24,
+      13
+    ],
+    "Slider": [
+      6,
+      6
+    ],
+    "Tabs, three of them": [
+      58,
+      43
+    ],
+    "Post in the feed": [
+      144,
+      62
+    ],
+    "Dialog with a form": [
+      127,
+      79
+    ]
+  },
+  "size": {
+    "start-up": {
+      "minified": 266335,
+      "brotli": 66251
+    },
+    "everything": {
+      "minified": 416096,
+      "brotli": 100499
+    }
+  }
+}

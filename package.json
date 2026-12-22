@@ -20,7 +20,9 @@
     "parity": "node tools/parity.mjs",
     "test": "npm run test:mui && npm run test:pickers",
     "test:mui": "cross-env NODE_ENV=test mocha \"packages/lab/**/*.test.js\" \"tools/**/*.test.js\" \"packages/core/**/*.test.js\" --exclude \"**/node_modules/**\"",
-    "test:pickers": "npm test --prefix packages/pickers"
+    "test:pickers": "npm test --prefix packages/pickers",
+    "setup:checks": "npm ci --ignore-scripts --legacy-peer-deps --prefix checks && npm run browsers --prefix checks",
+    "check": "npm run renders --prefix checks && npm run size --prefix checks && npm run language --prefix checks && npm run sheets --prefix checks && npm run gallery --prefix checks"
   },
   "devDependencies": {
     "@babel/cli": "7.10.1",

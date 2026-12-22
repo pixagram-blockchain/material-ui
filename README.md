@@ -26,6 +26,8 @@ npm test         # upstream's test suites
 `npm run parity` reports 1,598 of 1,598 files identical for the baseline. Once optimisation starts it lists the
 files that have changed.
 
+What the packages do in a browser is compared with the originals too: see [checks](checks/README.md).
+
 ## Using it in pixagram.com
 
 Install the three packages in place of `@material-ui/core`, `lab` and `pickers`, then add to `resolve.alias` in
