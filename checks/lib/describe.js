@@ -1,7 +1,7 @@
 // Runs inside the browser. Describes everything a visitor could see or use on the page, in a form that can be compared.
 
 // Generated names carry counters and random numbers. Which number comes first says nothing about the result.
-export const normal = (s) => s.replace(/\bjss\d+\b/g, 'jss#').replace(/\bmui-((?:tooltip|p|rating)-)?\d+/g, 'mui-$1#');
+export const normal = (s) => s.replace(/\bjss\d+\b/g, 'jss#').replace(/\b((?:makeStyles|(?:ForwardRef|WithStyles|\w+)\([\w()]*\)|[A-Z]\w*)-\w+)-\d+\b/g, '$1-#').replace(/\bmui-((?:tooltip|p|rating)-)?\d+/g, 'mui-$1#');
 
 function hash(s) {
   let h1 = 0xdeadbeef;

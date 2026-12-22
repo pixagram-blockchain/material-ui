@@ -48,7 +48,7 @@ jobs:
     name: Published files, render counts, weight, language
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/browsers
@@ -70,7 +70,7 @@ jobs:
     name: Style sheets and positions (${{ matrix.engine }})
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -108,4 +108,8 @@ jobs:
         with:
           engines: ${{ matrix.engine }}
       - run: npm run gallery -- --engine ${{ matrix.engine }} --shard ${{ matrix.part }}/3 --verbose
+        working-directory: checks
+      - name: The same with the code that developers get
+        if: matrix.engine == 'chromium'
+        run: npm run gallery -- --engine chromium --shard ${{ matrix.part }}/3 --verbose --development
         working-directory: checks

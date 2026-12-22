@@ -25,6 +25,7 @@ The first line of each script says what it does, the last lines of its header ho
 
 ```sh
 npm run gallery -- --only tooltips,Popper --engine chromium
+npm run gallery -- --development --engine chromium    # with the code and the warnings that developers get
 npm run sheets  -- --app ../../pixagram-blockchain.github.io
 npm run renders -- --only Tooltip --by          # which components are rendered
 npm run size    -- --by                         # where the weight is

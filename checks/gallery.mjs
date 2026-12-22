@@ -10,6 +10,7 @@
 // therefore shown again when it differs, and only counts as different when it differs four times in a row.
 //
 //   node gallery.mjs [--engine chromium,webkit,firefox] [--only tooltips,Popper] [--targets 8] [--workers 2] [--shard 1/4]
+//   node gallery.mjs --development        with the code and the warnings that developers get
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
@@ -158,7 +159,8 @@ async function run(engine, bundles, list) {
 installFork();
 const page = path.join(checks, 'gallery/page.js');
 const bundles = [];
-for (const library of ['npm', 'fork']) bundles.push((await bundle({ page, library, name: 'gallery', plugins: [virtualDemos] })).outfile);
+const define = o.development ? { 'process.env.NODE_ENV': '"development"' } : {};
+for (const library of ['npm', 'fork']) bundles.push((await bundle({ page, library, name: 'gallery', define, plugins: [virtualDemos] })).outfile);
 let list = o.only ? demos.filter((d) => String(o.only).split(',').some((w) => d.name.toLowerCase().includes(w.toLowerCase()))) : demos;
 if (o.shard) { const [n, of] = o.shard.split('/').map(Number); const folders = [...new Set(list.map((d) => path.dirname(d.name)))]; list = list.filter((d) => folders.indexOf(path.dirname(d.name)) % of === n - 1); }
 let failed = 0;
