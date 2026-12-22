@@ -1,0 +1,13 @@
+name: The checks and the built packages
+description: Installs the toolchain of checks/ and brings in the packages built by the first job.
+runs:
+  using: composite
+  steps:
+    # esbuild's own install step only swaps in a faster way to start it; it works without.
+    - run: npm ci --ignore-scripts --legacy-peer-deps
+      shell: bash
+      working-directory: checks
+    - uses: actions/download-artifact@v8
+      with:
+        name: packages
+        path: packages

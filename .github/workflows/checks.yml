@@ -7,6 +7,9 @@
 #   gallery   every demo of Material-UI's documentation, used step by step, in each browser engine
 #
 # The comparison with the real app (app.yml) takes longer and is started by hand.
+#
+# The jobs with browsers run in Playwright's own image, which has all three and what they need. Its version is the one of
+# playwright in checks/package.json; raise them together. User 1001 is the runner's own.
 name: Checks
 
 on:
@@ -48,12 +51,13 @@ jobs:
     name: Published files, render counts, weight, language
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    container:
+      image: mcr.microsoft.com/playwright:v1.63.0-noble
+      options: --user 1001
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
-      - uses: ./.github/actions/browsers
-        with:
-          engines: chromium
+      - uses: ./.github/actions/checks
       - run: npm run package
         working-directory: checks
       - run: npm run renders
@@ -70,16 +74,17 @@ jobs:
     name: Style sheets and positions (${{ matrix.engine }})
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    container:
+      image: mcr.microsoft.com/playwright:v1.63.0-noble
+      options: --user 1001
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
         engine: [chromium, webkit, firefox]
     steps:
       - uses: actions/checkout@v7
-      - uses: ./.github/actions/browsers
-        with:
-          engines: ${{ matrix.engine }}
+      - uses: ./.github/actions/checks
       - name: Get the app's source, for its own style sheets
         uses: actions/checkout@v7
         with:
@@ -96,6 +101,9 @@ jobs:
     name: Gallery (${{ matrix.engine }}, ${{ matrix.part }} of 3)
     needs: build
     runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.63.0-noble
+      options: --user 1001
     timeout-minutes: 40
     strategy:
       fail-fast: false
@@ -104,9 +112,7 @@ jobs:
         part: [1, 2, 3]
     steps:
       - uses: actions/checkout@v7
-      - uses: ./.github/actions/browsers
-        with:
-          engines: ${{ matrix.engine }}
+      - uses: ./.github/actions/checks
       - run: npm run gallery -- --engine ${{ matrix.engine }} --shard ${{ matrix.part }}/3 --verbose
         working-directory: checks
       - name: The same with the code that developers get

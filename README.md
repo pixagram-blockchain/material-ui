@@ -47,7 +47,9 @@ dialog that uses them:
 | 4.13, `minSize: 5000` | 506 |
 
 `@material-ui/icons` stays: it imports the core by its old name, and the first alias sends it to the fork. Without that
-line the original core would be bundled a second time. Taking the lines out again goes back to the original packages.
+line the original core would be bundled a second time.
+
+To go back, take the lines out and install the original packages again.
 
 ## Working on it
 
