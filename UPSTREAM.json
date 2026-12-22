@@ -1,0 +1,23 @@
+{
+  "material-ui": {
+    "repository": "https://github.com/mui/material-ui",
+    "tag": "v4.12.4",
+    "commit": "a563a60219f7f6519fb0f34f6d8e3bf0974e6495",
+    "packages": {
+      "@material-ui/core": "4.12.4",
+      "@material-ui/lab": "4.11.3-deprecations.1",
+      "@material-ui/styles": "4.11.5",
+      "@material-ui/system": "4.12.2",
+      "@material-ui/utils": "4.11.3",
+      "@material-ui/types": "5.1.0"
+    }
+  },
+  "material-ui-pickers": {
+    "repository": "https://github.com/mui/material-ui-pickers",
+    "tag": "v3.3.11",
+    "commit": "c3f47660c136d95d66ba9b611edfcc9892d61900",
+    "packages": {
+      "@material-ui/pickers": "3.3.11"
+    }
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "name": "@pixagram/material-ui-core",
+  "version": "4.12.4",
+  "description": "Material-UI v4 components (fork of @material-ui/core 4.12.4). Maintained by Pixagram.",
+  "author": "Material-UI Team, Matias Affolter",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/pixagram-blockchain/material-ui.git",
+    "directory": "packages/core"
+  },
+  "bugs": {
+    "url": "https://github.com/pixagram-blockchain/material-ui/issues"
+  },
+  "homepage": "https://github.com/pixagram-blockchain/material-ui",
+  "sideEffects": false,
+  "publishConfig": {
+    "access": "public"
+  },
+  "peerDependencies": {
+    "@types/react": "^16.8.6 || ^17.0.0",
+    "react": "^16.8.0 || ^17.0.0",
+    "react-dom": "^16.8.0 || ^17.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@types/react": {
+      "optional": true
+    }
+  },
+  "dependencies": {
+    "@babel/runtime": "^7.4.4",
+    "@emotion/hash": "^0.8.0",
+    "@types/react-transition-group": "^4.2.0",
+    "clsx": "^1.0.4",
+    "csstype": "^2.5.2",
+    "hoist-non-react-statics": "^3.3.2",
+    "jss": "^10.5.1",
+    "jss-plugin-camel-case": "^10.5.1",
+    "jss-plugin-default-unit": "^10.5.1",
+    "jss-plugin-global": "^10.5.1",
+    "jss-plugin-nested": "^10.5.1",
+    "jss-plugin-props-sort": "^10.5.1",
+    "jss-plugin-rule-value-function": "^10.5.1",
+    "jss-plugin-vendor-prefixer": "^10.5.1",
+    "popper.js": "1.16.1-lts",
+    "prop-types": "^15.7.2",
+    "react-is": "^16.8.0 || ^17.0.0",
+    "react-transition-group": "^4.4.0"
+  }
+}
