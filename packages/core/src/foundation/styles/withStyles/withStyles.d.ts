@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { PropInjector } from '../../types';
 import * as CSS from 'csstype';
-import * as JSS from 'jss';
+import { GenerateId } from '../createGenerateClassName';
 import { DefaultTheme } from '../defaultTheme';
 
 // Disable automatic export
@@ -71,7 +71,19 @@ export type Styles<Theme, Props extends object, ClassKey extends string = string
   | StyleRules<Props, ClassKey>
   | StyleRulesCallback<Theme, Props, ClassKey>;
 
-export interface WithStylesOptions<Theme = DefaultTheme> extends JSS.StyleSheetFactoryOptions {
+/**
+ * What a style sheet can be told. These were the options of a JSS style sheet; `element` has gone with JSS.
+ */
+export interface StyleSheetFactoryOptions {
+  media?: string;
+  meta?: string;
+  index?: number;
+  link?: boolean;
+  generateId?: GenerateId;
+  classNamePrefix?: string;
+}
+
+export interface WithStylesOptions<Theme = DefaultTheme> extends StyleSheetFactoryOptions {
   defaultTheme?: Theme;
   flip?: boolean;
   withTheme?: boolean;

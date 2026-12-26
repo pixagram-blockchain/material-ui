@@ -1,5 +1,5 @@
 import React from 'react';
-import { SheetsRegistry } from 'jss';
+import { SheetsRegistry } from '../engine/sheets';
 import StylesProvider from '../StylesProvider';
 import createGenerateClassName from '../createGenerateClassName';
 

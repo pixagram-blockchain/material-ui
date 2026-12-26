@@ -2,11 +2,8 @@ import React from 'react';
 import PropTypes from 'prop-types';
 import { exactProp } from '../../utils';
 import createGenerateClassName from '../createGenerateClassName';
-import { create } from 'jss';
-import jssPreset from '../jssPreset';
-
-// Default JSS instance.
-const jss = create(jssPreset());
+import { provideManager } from '../engine/lifetime';
+import Gives from '../engine/Gives';
 
 // Use a singleton or the provided one by the context.
 //
@@ -17,10 +14,12 @@ const generateClassName = createGenerateClassName();
 // Exported for test purposes
 export const sheetsManager = new Map();
 
+// `jss` is no longer a JSS instance that makes the sheets: the styles are compiled by ../engine. What is still read
+// from it is where the sheets go, `jss.options.insertionPoint`, which is all that `injectFirst` needs.
 const defaultOptions = {
   disableGeneration: false,
   generateClassName,
-  jss,
+  jss: { options: {} },
   sheetsCache: null,
   sheetsManager,
   sheetsRegistry: null,
@@ -33,6 +32,7 @@ if (process.env.NODE_ENV !== 'production') {
 }
 
 let injectFirstNode;
+let warnedAboutPlugins = false;
 
 export default function StylesProvider(props) {
   const { children, injectFirst = false, disableGeneration = false, ...localOptions } = props;
@@ -62,6 +62,19 @@ export default function StylesProvider(props) {
     }
   }
 
+  if (process.env.NODE_ENV !== 'production') {
+    const added = localOptions.jss && localOptions.jss.plugins && localOptions.jss.plugins.plugins;
+    if (added && added.external && added.external.length > 0 && !warnedAboutPlugins) {
+      warnedAboutPlugins = true;
+      console.warn(
+        [
+          'Material-UI: The `jss` prop of StylesProvider is only read for its insertion point.',
+          'This fork compiles the styles itself: the plugins of a JSS instance are not used.',
+        ].join('\n'),
+      );
+    }
+  }
+
   if (!context.jss.options.insertionPoint && injectFirst && typeof window !== 'undefined') {
     if (!injectFirstNode) {
       const head = document.head;
@@ -69,10 +82,19 @@ export default function StylesProvider(props) {
       head.insertBefore(injectFirstNode, head.firstChild);
     }
 
-    context.jss = create({ plugins: jssPreset().plugins, insertionPoint: injectFirstNode });
+    context.jss = { options: { insertionPoint: injectFirstNode } };
   }
 
-  return <StylesContext.Provider value={context}>{children}</StylesContext.Provider>;
+  return (
+    <StylesContext.Provider value={context}>
+      {/* Sheets are kept, so a sheets manager that this provider brings along, one that is not already handed out
+          above it, is emptied when no provider hands it out any more. */}
+      {localOptions.sheetsManager && localOptions.sheetsManager !== outerOptions.sheetsManager ? (
+        <Gives what={localOptions.sheetsManager} count={provideManager} />
+      ) : null}
+      {children}
+    </StylesContext.Provider>
+  );
 }
 
 StylesProvider.propTypes = {
@@ -99,7 +121,7 @@ StylesProvider.propTypes = {
    */
   injectFirst: PropTypes.bool,
   /**
-   * JSS's instance.
+   * Where the style sheets go: an object with `options.insertionPoint`, for which a JSS instance will do.
    */
   jss: PropTypes.object,
   /**

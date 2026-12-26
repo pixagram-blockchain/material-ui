@@ -3,6 +3,7 @@ import clsx from 'clsx';
 import PropTypes from 'prop-types';
 import { chainPropTypes, getDisplayName, hoistStatics } from '../../utils';
 import makeStyles from '../makeStyles';
+import { makeSharedStyles } from '../makeStyles/makeStyles';
 
 function omit(input, fields) {
   const output = {};
@@ -48,7 +49,9 @@ export default function styled(Component) {
         ? (theme) => ({ root: (props) => style({ theme, ...props }) })
         : { root: style };
 
-    const useStyles = makeStyles(stylesOrCreator, {
+    // Components whose props give the same styles share a class.
+    const make = typeof style === 'function' ? makeSharedStyles : makeStyles;
+    const useStyles = make(stylesOrCreator, {
       Component,
       name: name || Component.displayName,
       classNamePrefix,

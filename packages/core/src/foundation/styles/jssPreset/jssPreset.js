@@ -1,25 +1,8 @@
-import functions from 'jss-plugin-rule-value-function';
-import global from 'jss-plugin-global';
-import nested from 'jss-plugin-nested';
-import camelCase from 'jss-plugin-camel-case';
-import defaultUnit from 'jss-plugin-default-unit';
-import vendorPrefixer from 'jss-plugin-vendor-prefixer';
-import propsSort from 'jss-plugin-props-sort';
-
-// Subset of jss-preset-default with only the plugins the Material-UI components are using.
+// The styles are compiled by ../engine, which does what the plugins of this preset did: rules and values that
+// depend on props, @global, nested rules, camelCase, default units, vendor prefixes, sorted properties.
+// The function stays so that `create(jssPreset())` still gives a JSS instance, for whoever uses JSS next to this.
 export default function jssPreset() {
   return {
-    plugins: [
-      functions(),
-      global(),
-      nested(),
-      camelCase(),
-      defaultUnit(),
-      // Disable the vendor prefixer server-side, it does nothing.
-      // This way, we can get a performance boost.
-      // In the documentation, we are using `autoprefixer` to solve this problem.
-      typeof window === 'undefined' ? null : vendorPrefixer(),
-      propsSort(),
-    ],
+    plugins: [],
   };
 }

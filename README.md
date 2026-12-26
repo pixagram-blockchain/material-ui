@@ -77,4 +77,5 @@ against this core. `npm run changes` shows everything that came after.
 
 MIT, like the originals: see [LICENSE](LICENSE) and [packages/pickers/LICENSE](packages/pickers/LICENSE). The
 positioner is derived from [Popper.js](https://popper.js.org/docs/v1/) 1.16.1, MIT, Copyright © 2016 Federico Zivolo and
-contributors. Not affiliated with MUI.
+contributors; the style engine from [JSS](https://cssinjs.org) 10.10 with its plugins and from css-vendor 2.0.8, MIT,
+Copyright © 2014 Oleg Isonen (Slobodskoi) and contributors. Not affiliated with MUI.

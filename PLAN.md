@@ -4,9 +4,9 @@ How the fork goes from "Material-UI v4 under another name" to a library built fo
 time, without a visible change along the way.
 
 Every number here was measured on 22 December 2026 on the production build of `pixagram-blockchain.github.io`
-(commit c237b4e), in Chromium. "Slow CPU" is Chrome's 4× slowdown, roughly a mid-range phone. "Prototype" is a
-throwaway version of four of the changes below, written to find out what they are worth; none of it is in this
-repository.
+(commit c237b4e), in Chromium; those of phase 3 on 25 December, on commit 7c5a8fe. "Slow CPU" is Chrome's 4× slowdown,
+roughly a mid-range phone. "Prototype" is a throwaway version of four of the changes below, written to find out what
+they are worth; none of it is in this repository.
 
 ## 1. What it costs today
 
@@ -65,6 +65,10 @@ These are the points where a faster version could silently break the app. Each o
   and so do the names of the keyframes, one of which the theme uses.
 - **Order of the style sheets.** It decides which rule wins. The app also registers three sheets of its own under the
   name `MuiButton` (`RainbowButton`, `WebglButtonFlower`, `WebglButtonPlasma`).
+- **What a style sheet reaches.** Most sheets only speak about elements that carry their own class names, and since
+  phase 3 those stay in the document. A sheet with rules for the whole page (`@global`), and one whose class names
+  another sheet has too, as those three and `Button` have, changes what other elements look like by being there: it
+  is in the document while a component uses it, and at no other time.
 - **`theme.props` changes in place.** `theme/locale.js` rewrites it when the language changes, so its values are read
   at every render and never cached by theme.
 - **Props and exports** of everything the app uses: 93 entry points of core, 12 of lab, 2 of the pickers.
@@ -77,19 +81,22 @@ Built first, run on every push, in GitHub Actions. All of it is in [checks](chec
 
 | Check | What it compares |
 | --- | --- |
-| Upstream's tests | 2,941 tests for core and lab, 84 for the pickers (`npm test`) |
+| Upstream's tests, and ours | 3,005 tests for core and lab, 84 for the pickers (`npm test`) |
 | Changes | every source file against upstream's; lists what we changed (`npm run changes`) |
 | Published files | syntax, names, imports, dependencies, and every address the app uses |
-| Gallery | 494 demos of Material-UI's documentation, used step by step in Chromium, WebKit and Firefox: elements, attributes, positions, computed styles, focus, style sheets |
+| Gallery | 495 demos of Material-UI's documentation, used step by step in Chromium, WebKit and Firefox: elements, attributes, positions, computed styles, focus, style rules. Inside a `ThemeProvider`, as the app shows everything, and once more without |
 | Style sheets | all 383 sheets of the library and the app, rule by rule (10,415 rules), in the three engines |
+| Compiler | 20,000 style sheets made at random, compiled by JSS and by the fork: the same CSS, character for character, in Node and in the three engines |
 | Positions | 10,000 poppers per engine against popper.js |
 | Render count | components rendered to show and to change 15 typical things; exact, so it can fail a build |
 | Size | weight of what the app imports, for the first page and altogether; exact as well |
 | Language switch | Material-UI's built-in texts follow the app's language |
-| The app itself | its start-up bundle, and 13 recorded screens: HTML, positions and computed style of every element. Takes 20 minutes, so it is started by hand before a release |
+| A server | a page rendered to a string where there is no document, with `ServerStyleSheets` and without, 40 requests: the rules every element gets, nothing new in the console, no memory that stays behind for a request |
+| The app itself | its start-up bundle, and 13 recorded screens: HTML, positions, computed style and order of the style sheets of every element, held against the original packages and against the version the app runs. Takes 45 minutes, so it is started by hand before a release |
 
 The app is not identical from one visit to the next (rotating tagline, idle-time work), so its screens are visited
-until one visit with each library is the same.
+until one visit with each library is the same. It is given the same "random" number every time: what it draws while
+its modules are read comes in another order when the bundle is cut into other chunks.
 
 Timings vary from run to run, so they inform decisions but do not fail a build. Render counts and sizes do.
 
@@ -122,18 +129,38 @@ messages in development; phase 6 fixes it.
 
 **Gate:** start-up bundle at or under 935 KB. Reached, with every check of section 3 green.
 
-### Phase 3 · 4.14 · Style engine
+### Phase 3 · 4.14 · Style engine · done
 
-1. **Sheets stay.** Of the 362 style sheets of the library and the app that the prototype read, only `Box` has values that depend on props.
-   The others are attached once per theme and kept, with no bookkeeping per component instance.
-2. **JSS out.** A small compiler turns style objects into CSS. A first version, 6 KB against JSS's 32, already gives
-   the same rules as JSS on 359 of 361 sheets; the other two differ in the number of a generated keyframe name.
-3. **A prefix table.** JSS tests each property and value against the browser. For the browsers we support, a short
-   table is enough (`appearance`, `user-select`, `backdrop-filter`, `mask`, `print-color-adjust`…).
-4. **`Box`.** Today each `Box` creates a style sheet of its own. Equal styles will share one class. 70 uses.
+1. **Sheets stay.** A sheet is made when its first component renders and stays in the document for as long as a
+   `ThemeProvider` gives its theme out. Nothing is counted per component; one value is remembered for each, which
+   takes a fortieth of the time the counting took. A few sheets cannot stay (see "What a style sheet reaches" in
+   section 2): `CssBaseline`, `InputBase` and four of the app's, which have rules for the whole page, and the four
+   called `MuiButton`, once the app imports its three; today nothing in it does. They come and go with their
+   components as before, but are no longer built again: they leave the document and come back as they were.
+2. **JSS out.** A compiler turns style objects into CSS, the same as JSS's character for character. It weighs 19 KB
+   where the first version had 6. The difference is what the first version left out and 20,000 random sheets found:
+   rules that depend on props, `@global` in its three forms, the order of nested rules, fallbacks, and JSS's own
+   oddities, which are part of what must not change.
+3. **Prefixes, not from a table.** Which prefix a property needs is exactly where the browsers we support differ
+   from one version to the next, so the browser is still asked, as css-vendor asked it: each property and each value
+   once, and not at all for values that cannot gain a prefix (colours, `var()`, `url()`, transforms).
+4. **`Box`.** Equal styles share one class, and so do the components of `styled()` whose styles depend on props.
 
-**Gate:** 383 of 383 sheets identical, in Chromium, WebKit and Firefox. If that is not reached, JSS stays and points 1
-and 4 ship alone.
+| | 4.13 | 4.14 |
+| --- | --- | --- |
+| All 383 sheets into the document, slow CPU | 1.16 s | 0.66 s |
+| The same again, after their components were gone | 0.70 s | 10 ms |
+| Memory the sheets hold while in use | 8.2 MB | 2.4 MB |
+| The same after their components are gone | 1.3 MB | 2.3 MB |
+| Material-UI in what the app imports for its first page, minified | 181.7 KB | 168.1 KB |
+| Start-up bundle of the app, minified | 924.8 KB | 911.9 KB |
+| The same with Brotli | 231.3 KB | 229.5 KB |
+| Packages that core depends on | 13 | 5 |
+
+Of the 0.66 s, the browser takes two fifths to read the CSS and the compiler about as much; the rest is the
+components' own style functions. Asking the browser about prefixes, which the table was meant to save, is a twentieth.
+
+**Gate:** 383 of 383 sheets identical, in Chromium, WebKit and Firefox. Reached, with every check of section 3 green.
 
 ### Phase 4 · 4.15 · The components everything is made of
 
@@ -174,7 +201,8 @@ and 4 ship alone.
 - **Forking `@material-ui/icons`.** One alias line makes it use this core. Its ES build saves about 18 KB, which phase 2
   gets by an alias as well.
 - **Moving to MUI v5 or later.** It would replace the style engine under 202 of the app's own sheets.
-- **Server rendering.** The Worker writes its own HTML. The functions stay and are not worked on.
+- **Server rendering.** The Worker writes its own HTML. The functions stay and a check keeps them working (section 3);
+  they are not worked on beyond that.
 
 ## 6. What to expect in the app
 
@@ -188,9 +216,10 @@ Measured in the full app with recorded data, on a slow CPU. The prototype holds 
 | Loading the feed, JavaScript without WebAssembly | 5.4 s | 5.5 s, within the noise |
 | Scrolling the recorded feed to the end and back | | no difference |
 
-So the fork makes opening things faster and the start-up bundle smaller: 924 KB with phase 2, an estimated 899 KB once
-JSS is out. It will not make the feed load or scroll noticeably faster. Loading: Material-UI is
-0.6 s of those 5.4 s, and more than half of that is the style engine building its sheets, which phase 3.2 shortens.
+So the fork makes opening things faster and the start-up bundle smaller: 924 KB with phase 2, 912 KB with JSS out, where
+899 were estimated: the compiler that gives exactly JSS's CSS is three times the size of the first version. It will not
+make the feed load or scroll noticeably faster. Loading: Material-UI is 0.6 s of those 5.4 s, and more than half of that
+is the style engine building its sheets, which phase 3 shortens by four tenths.
 Scrolling: the app already keeps its cards alive, and mounted only 7 new ones on the whole way.
 
 ## 7. Seen on the way, outside this fork

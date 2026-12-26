@@ -24,3 +24,8 @@ SOFTWARE.
 
 Popper/Positioner.js is derived from Popper.js 1.16.1, Copyright (c) 2016
 Federico Zivolo and contributors, released under the same license.
+
+foundation/styles/engine is derived from JSS 10.10.0 and its plugins,
+Copyright (c) 2014-present Oleg Isonen (Slobodskoi) & contributors, and from
+css-vendor 2.0.8, Copyright (c) 2014-present Oleg Slobodskoi, released under
+the same license.

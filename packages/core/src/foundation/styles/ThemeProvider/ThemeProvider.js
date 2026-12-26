@@ -4,6 +4,8 @@ import { exactProp } from '../../utils';
 import ThemeContext from '../useTheme/ThemeContext';
 import useTheme from '../useTheme';
 import nested from './nested';
+import { provide } from '../engine/lifetime';
+import Gives from '../engine/Gives';
 
 // To support composition of theme.
 function mergeOuterLocalTheme(outerTheme, localTheme) {
@@ -61,7 +63,13 @@ function ThemeProvider(props) {
     return output;
   }, [localTheme, outerTheme]);
 
-  return <ThemeContext.Provider value={theme}>{children}</ThemeContext.Provider>;
+  // The style sheets of a theme stay for as long as a provider gives it out.
+  return (
+    <ThemeContext.Provider value={theme}>
+      <Gives what={theme} count={provide} />
+      {children}
+    </ThemeContext.Provider>
+  );
 }
 
 ThemeProvider.propTypes = {

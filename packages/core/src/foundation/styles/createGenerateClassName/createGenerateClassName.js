@@ -46,7 +46,7 @@ export default function createGenerateClassName(options = {}) {
     return ruleCounter;
   };
 
-  return (rule, styleSheet) => {
+  const generateClassName = (rule, styleSheet) => {
     const name = styleSheet.options.name;
 
     // Is a global static MUI style?
@@ -78,4 +78,10 @@ export default function createGenerateClassName(options = {}) {
 
     return `${seedPrefix}${suffix}`;
   };
+
+  // For makeStyles: a name from here belongs to one sheet, unless the styles have a name that other styles have
+  // too. A sheet that shares no class name with another one can stay in the document when nothing uses it.
+  generateClassName.ownNames = true;
+
+  return generateClassName;
 }
