@@ -1,7 +1,33 @@
 // Runs inside the browser. Describes everything a visitor could see or use on the page, in a form that can be compared.
 
 // Generated names carry counters and random numbers. Which number comes first says nothing about the result.
-export const normal = (s) => s.replace(/\bjss\d+\b/g, 'jss#').replace(/\b((?:makeStyles|(?:ForwardRef|WithStyles|\w+)\([\w()]*\)|[A-Z]\w*)-\w+)-\d+\b/g, '$1-#').replace(/\bmui-((?:tooltip|p|rating)-)?\d+/g, 'mui-$1#');
+const pattern = (s) => s.replace(/\bjss\d+\b/g, 'jss#').replace(/\b((?:makeStyles|(?:ForwardRef|WithStyles|\w+)\([\w()]*\)|[A-Z]\w*)-(?:keyframes-[\w-]+?|\w+))-\d+\b/g, '$1-#').replace(/\bmui-((?:tooltip|p|rating)-)?\d+/g, 'mui-$1#');
+
+// A pattern cannot tell every counter: inside a second ThemeProvider the classes of Material-UI's own components get
+// one too, and "MuiGrid-spacing-xs-1-193" then looks like a name that ends in a number of its own. The style sheets
+// can: a sheet whose names all end in a number has them from a counter. Those names are kept here, with what to
+// read in their place.
+const counted = new Map();
+
+function learnNames() {
+  for (const style of document.querySelectorAll('style[data-meta]')) {
+    const start = `${style.getAttribute('data-meta')}-`;
+    const names = new Set();
+    const read = (group) => {
+      for (const rule of group.cssRules) {
+        if (rule.type === 7) names.add(rule.name);
+        else if (rule.selectorText) for (const [, name] of rule.selectorText.replace(/\\(.)/g, '$1').matchAll(/\.([^\s.:,>+~[\])]+(?:\([^\s]*\))?[^\s.:,>+~[\])]*)/g)) names.add(name);
+        else if (rule.cssRules) read(rule);
+      }
+    };
+    read(style.sheet);
+    const own = [...names].filter((name) => name.startsWith(start));
+    if (own.length && own.every((name) => /-\d+$/.test(name))) for (const name of own) counted.set(name, name.replace(/\d+$/, '#'));
+  }
+}
+
+const words = /[A-Za-z][\w()]*(?:-\w+)+/g;
+export const normal = (s) => pattern(counted.size ? s.replace(/\\([()])/g, '$1').replace(words, (word) => counted.get(word) || word) : s);
 
 function hash(s) {
   let h1 = 0xdeadbeef;
@@ -59,14 +85,15 @@ function describe(e) {
   return `<${e.nodeName.toLowerCase()} ${attributes}>${text}${state}${e === document.activeElement ? ' FOCUSED' : ''}`;
 }
 
+// As if every element were pointed at, focused and pressed: those rules count too.
+const calm = (selector) => selector.replace(/::[\w-]+(\([^)]*\))?|:(hover|active|focus(-within|-visible)?|visited|before|after)\b/g, '');
+
 /**
  * For every element, the style sheets that have something to say about it, in the order in which they win. Sheets that
  * never meet on one element may trade places; two that do must not.
  */
 function cascade(list) {
   const rules = [];
-  // As if every element were pointed at, focused and pressed: those rules count too.
-  const calm = (selector) => selector.replace(/::[\w-]+(\([^)]*\))?|:(hover|active|focus(-within|-visible)?|visited|before|after)\b/g, '');
   const isValid = (selector) => { try { document.body.matches(selector); return true; } catch (e) { return false; } };
   const read = (sheet, group) => [...group.cssRules].forEach((rule) => {
     if (rule.selectorText && isValid(calm(rule.selectorText))) rules.push([sheet, calm(rule.selectorText)]);
@@ -76,9 +103,29 @@ function cascade(list) {
   return list.map((e) => [...new Set(rules.filter(([, selector]) => e.matches(selector)).map(([sheet]) => sheet))].map((sheet) => sheet.replace(/^\d+ /, '')).join(' < '));
 }
 
+/**
+ * Every rule of every style sheet, with whether it has anything to say right now: a rule for elements, whether one of
+ * them is on the page; an animation, whether an element runs it. A rule that has not is a rule that changes nothing,
+ * which is what a style sheet has to be that stays on the page after the components that used it.
+ */
+function rules(list) {
+  const running = new Set();
+  for (const e of list) for (const p of [null, '::before', '::after']) for (const name of getComputedStyle(e, p).animationName.split(/,\s*/)) running.add(name);
+  const live = (rule) => {
+    if (rule.selectorText) { try { return document.querySelector(calm(rule.selectorText)) !== null; } catch (e) { return true; } }
+    if (rule.type === 7) return running.has(rule.name);
+    if (rule.cssRules) return [...rule.cssRules].some(live);
+    return true;
+  };
+  const all = [];
+  for (const style of document.querySelectorAll('style')) for (const rule of style.sheet.cssRules) all.push({ rule: `${style.getAttribute('data-meta')} ${normal(rule.cssText)}`, live: live(rule) });
+  return all;
+}
+
 /** Elements, their positions and sizes, their computed styles (as hashes) and the style sheets on the page. */
 export function snapshot(every) {
   finishAnimations();
+  learnNames();
   const list = elements();
   return {
     cascade: every ? cascade(list) : [],
@@ -86,7 +133,7 @@ export function snapshot(every) {
     box: list.map((e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map((n) => +n.toFixed(2)).join(' '); }),
     css: list.map((e) => hash(styles(e, every))),
     body: describe(document.body),
-    sheets: [...document.querySelectorAll('style')].map((s) => `${s.getAttribute('data-meta')} ${normal([...s.sheet.cssRules].map((r) => r.cssText).join('\n'))}`).sort(),
+    rules: rules(list),
   };
 }
 

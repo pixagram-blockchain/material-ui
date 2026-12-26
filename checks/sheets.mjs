@@ -9,6 +9,7 @@ import path from 'node:path';
 import { bundle, checks, installFork } from './lib/bundle.mjs';
 import { launch, options } from './lib/browser.mjs';
 import { appAlone, appFiles, appSource } from './lib/app.mjs';
+import { listenToMakeStyles } from './lib/declared.mjs';
 
 const o = options();
 const app = appSource(o.app);
@@ -25,12 +26,7 @@ const plugins = [
       build.onResolve({ filter: /^virtual:/ }, (a) => ({ path: a.path.slice(8), namespace: 'virtual' }));
       build.onLoad({ filter: /^files$/, namespace: 'virtual' }, () => ({ resolveDir: checks, contents: `export default {${files.map(([n, f]) => `${JSON.stringify(n)}: () => import(${JSON.stringify(f)})`).join(',')}}` }));
       build.onLoad({ filter: /^theme$/, namespace: 'virtual' }, () => ({ resolveDir: checks, contents: app ? `export { lightTheme as default } from ${JSON.stringify(path.join(app, 'src/js/theme/index.js'))}` : "import { createTheme } from '@material-ui/core/styles'; export default createTheme();" }));
-      build.onLoad({ filter: /[\\/]makeStyles[\\/]makeStyles\.js$/ }, (a) => {
-        const source = fs.readFileSync(a.path, 'utf8');
-        const wrapped = source.replace('export default function makeStyles(', 'function makeStylesInside(');
-        if (wrapped === source) throw new Error(`cannot listen to makeStyles in ${a.path}`);
-        return { loader: 'js', contents: `${wrapped}\nexport default function makeStyles(styles, options = {}) { const use = makeStylesInside(styles, options); (window.declaredSheets = window.declaredSheets || []).push({ use, options }); return use; }` };
-      });
+      listenToMakeStyles(build);
     },
   },
   ...(app ? [appAlone(app)] : []),

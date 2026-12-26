@@ -11,7 +11,10 @@
     "renders": "node renders.mjs",
     "size": "node size.mjs",
     "language": "node language.mjs",
+    "server": "node server.mjs",
     "sheets": "node sheets.mjs",
+    "styles": "node styles.mjs",
+    "engine": "node engine.mjs",
     "positions": "node positions.mjs",
     "gallery": "node gallery.mjs",
     "app:build": "node app/build.mjs",
@@ -29,6 +32,7 @@
     "eslint-scope": "8.4.0",
     "playwright": "1.63.0",
     "preact": "10.29.8",
+    "preact-render-to-string": "6.8.4",
     "prop-types": "15.8.1"
   },
   "overrides": {

@@ -63,15 +63,15 @@
   },
   "size": {
     "start-up": {
-      "minified": 186034,
-      "brotli": 50320
+      "minified": 172127,
+      "brotli": 47860
     },
     "everything": {
-      "minified": 311589,
-      "brotli": 80848
+      "minified": 297698,
+      "brotli": 78594
     }
   },
   "app": {
-    "saving": 76000
+    "saving": 85000
   }
 }

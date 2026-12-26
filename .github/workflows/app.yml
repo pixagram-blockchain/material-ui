@@ -1,5 +1,6 @@
-# Builds pixagram.com with the original packages and with this fork, weighs the bundle that loads first and compares
-# the real screens. About 20 minutes; run it before a release.
+# Builds pixagram.com with the original packages, as it is (with the version of the fork it installs) and with what
+# this repository builds, weighs the bundle that loads first and compares the real screens: the version the app runs
+# today against this build, and the original packages against this build. About 45 minutes; run it before a release.
 name: In the app
 
 on:
@@ -15,7 +16,7 @@ permissions:
 jobs:
   app:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -31,10 +32,19 @@ jobs:
           path: app
       - run: npm ci && node scripts/i18n-home.js
         working-directory: app
-      - run: node app/build.mjs --app ../app
+      - name: The app with the original packages and with this build
+        run: node app/build.mjs --app ../app
         working-directory: checks
-      # One visit per screen with the network, then both builds get the same answers.
-      - run: node app/screens.mjs record --app ../app --build .out/app/npm
+      - name: The app as it is
+        run: node app/build.mjs --app ../app --library installed --out .out/installed
         working-directory: checks
-      - run: node app/screens.mjs compare --app ../app --npm .out/app/npm --fork .out/app/fork
+      # One visit per screen with the network, then every build gets the same answers.
+      - run: node app/screens.mjs record --app ../app --build .out/installed/installed
+        working-directory: checks
+      - name: The version the app runs today against this build
+        run: node app/screens.mjs compare --app ../app --npm .out/installed/installed --fork .out/app/fork
+        working-directory: checks
+      - name: The original packages against this build
+        if: always()
+        run: node app/screens.mjs compare --app ../app --npm .out/app/npm --fork .out/app/fork
         working-directory: checks

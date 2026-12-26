@@ -1,7 +1,7 @@
 // Where the source of pixagram.com is, for the checks that use it.
 import fs from 'node:fs';
 import path from 'node:path';
-import { root } from './bundle.mjs';
+import { checks, root } from './bundle.mjs';
 
 export function appSource(given) {
   const places = [given, process.env.PIXAGRAM_APP, path.join(root, '../pixagram-blockchain.github.io')].filter(Boolean).map((p) => path.resolve(p));
@@ -15,7 +15,9 @@ export const appFiles = (app) => walk(path.join(app, 'src/js')).filter((f) => /\
 
 /**
  * Lets the app's components be loaded on their own, without the app's packages: whatever they import that is not React
- * or Material-UI becomes an object that answers every question with itself.
+ * or Material-UI becomes an object that answers every question with itself. React and Material-UI are those of the
+ * check, also when the app has its dependencies installed: its own copies would be a second Preact on the page, and
+ * the version of the fork it has published rather than the one that was just built.
  */
 export const appAlone = (app) => ({
   name: 'app-alone',
@@ -23,7 +25,7 @@ export const appAlone = (app) => ({
     const inApp = (importer) => importer.startsWith(app + path.sep);
     build.onResolve({ filter: /.*/ }, (a) => {
       if (!inApp(a.importer)) return undefined;
-      if (/^(react|react-dom|preact|clsx|@material-ui)(\/|$)/.test(a.path)) return undefined;
+      if (/^(react|react-dom|preact|clsx|@material-ui)(\/|$)/.test(a.path)) return build.resolve(a.path, { resolveDir: checks, kind: a.kind });
       if (a.path.startsWith('.')) {
         const base = path.resolve(a.resolveDir, a.path);
         if ([base, `${base}.js`, `${base}.jsx`, path.join(base, 'index.js')].some((f) => /\.jsx?$/.test(f) && fs.existsSync(f) && fs.statSync(f).isFile())) return undefined;

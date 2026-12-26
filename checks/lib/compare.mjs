@@ -17,7 +17,14 @@ export async function difference(a, b, styleOf) {
   }
   const order = a.cascade.findIndex((x, i) => x !== b.cascade[i]);
   if (order >= 0) return report(`order of the style sheets for ${shorten(a.html[order], 120)}`, a.cascade[order], b.cascade[order]);
-  const sheets = a.sheets.findIndex((x, i) => x !== b.sheets[i]);
-  if (sheets >= 0 || a.sheets.length !== b.sheets.length) { const i = sheets < 0 ? a.sheets.length : sheets; return report(`style sheets ${a.sheets.length} / ${b.sheets.length}`, a.sheets[i], b.sheets[i]); }
+  // The rules are compared as sets, and only those that have something to say right now (see describe.js). The fork
+  // leaves most style sheets on the page when their last component goes, where the original takes them away, and
+  // gives one class to boxes with the same style where the original has a class each. And the original sometimes
+  // leaves a sheet behind itself: it loses count when one element is used in several places, as an icon in a rating.
+  const [original, fork] = [a, b].map((side) => new Set(side.rules.map((r) => r.rule)));
+  const missing = a.rules.find((r) => r.live && !fork.has(r.rule));
+  if (missing) return report('a style rule is missing', missing.rule, '');
+  const extra = b.rules.find((r) => r.live && !original.has(r.rule));
+  if (extra) return report('a style rule that only the fork has applies to something on the page', '', extra.rule);
   return null;
 }

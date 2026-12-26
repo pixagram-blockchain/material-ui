@@ -7,10 +7,18 @@
 // included), the same focus and the same style sheets.
 //
 // Browsers have moods: Firefox, for one, sometimes reports that the pointer left the window when it did not. A demo is
-// therefore shown again when it differs, and only counts as different when it differs four times in a row.
+// therefore shown again when it differs, and only counts as different when it differs four times in a row, and when
+// the original, shown on both pages, is then the same as itself.
+//
+// A demo is shown inside a ThemeProvider, as the documentation shows it and as pixagram.com shows everything. There the
+// fork leaves most style sheets on the page when their last component goes. That is allowed as long as what it leaves
+// has nothing to say: every rule of the original must be on the fork's page, and no other rule of the fork may apply
+// to an element or name an animation that runs (lib/compare.mjs). Without a ThemeProvider (--bare) nothing says how
+// long a theme is needed, and the fork's sheets come and go with their components as the original's do.
 //
 //   node gallery.mjs [--engine chromium,webkit,firefox] [--only tooltips,Popper] [--targets 8] [--workers 2] [--shard 1/4]
 //   node gallery.mjs --development        with the code and the warnings that developers get
+//   node gallery.mjs --bare               without a ThemeProvider around the demos
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
@@ -60,7 +68,7 @@ const within = (promise) => {
 };
 
 async function run(engine, bundles, list) {
-  const result = { demos: 0, steps: 0, failed: [], again: 0, errors: new Set() };
+  const result = { demos: 0, steps: 0, failed: [], unsteady: [], again: 0, errors: new Set() };
   const queue = list.map((d) => ({ name: d.name, attempt: 1 }));
   const worker = async () => {
     // One browser per page: in Firefox, two pages of one browser take the keyboard focus from each other.
@@ -68,10 +76,12 @@ async function run(engine, bundles, list) {
     let pages;
     let errors;
     let suite;
+    // What the two pages show: the original and the fork, or the original twice (see below).
+    let shown = bundles;
     const open = async () => {
       if (pages) await Promise.all(pages.map((p) => p.context().close()));
       errors = [[], []];
-      pages = await Promise.all(bundles.map((b, i) => browsers[i].open(b, { onError: (m) => errors[i].push(m) })));
+      pages = await Promise.all(shown.map((b, i) => browsers[i].open(b, { onError: (m) => errors[i].push(m) })));
     };
     while (queue.length) {
       const { name, attempt } = queue.shift();
@@ -95,9 +105,10 @@ async function run(engine, bundles, list) {
           const [a, b] = await both((p) => p.evaluate((all) => window.gallery.snapshot(all), every));
           const found = await difference(a, b, (i, k) => pages[i].evaluate(([n, all]) => window.gallery.styleOf(n, all), [k, every]));
           if (found) throw Object.assign(new Error(found), { step });
+          return [a, b];
         };
         await move(0, 0);
-        const [a, b] = await both((p) => p.evaluate((n) => window.gallery.mount(n), name));
+        const [a, b] = await both((p) => p.evaluate(([n, bare]) => window.gallery.mount(n, bare), [name, Boolean(o.bare)]));
         if (a !== b) throw new Error(`only the ${a ? 'original' : 'fork'} can show it`);
         if (!a) { suite = null; return false; }
         await pass(1200);
@@ -128,7 +139,10 @@ async function run(engine, bundles, list) {
         }
         await both((p) => p.evaluate(() => window.gallery.unmount()));
         await pass(800);
-        await same('removed', true);
+        const left = (await same('removed', true)).map((side) => side.rules.map((r) => r.rule).sort().join('\n'));
+        // One of the two has left style sheets behind that the other has not: the original does when it loses count.
+        // They say nothing now, but would to the next demo, so that one gets fresh pages.
+        if (left[0] !== left[1]) suite = null;
         if (errors[0].join() !== errors[1].join()) throw Object.assign(new Error(`errors\n      npm   ${errors[0].join(' / ')}\n      fork  ${errors[1].join(' / ')}`), { step: 'console' });
         errors[0].forEach((e) => result.errors.add(`${name}: ${e.slice(0, 120)}`));
         errors[0].length = 0;
@@ -145,8 +159,26 @@ async function run(engine, bundles, list) {
           browsers = await Promise.all(bundles.map(() => launch(engine)));
         }
         if (attempt < 4) { queue.unshift({ name, attempt: attempt + 1 }); result.again++; if (o.verbose) console.log(`  ? ${name}, attempt ${attempt}: ${e.step || 'crashed'}: ${e.message}`); continue; }
-        result.failed.push(name);
-        console.log(`  ✗ ${name}\n    ${e.step || 'crashed'}: ${e.message}`);
+        // Four times in a row. Before that is held against the fork: is the original the same as itself here? In
+        // WebKit, for one, a long menu scrolls to its selected item a pixel further on some pages than on others. So
+        // the demo is shown with the original on both pages; where those differ too, it says nothing about the fork.
+        let unsteady = false;
+        if (!e.stuck) {
+          shown = [bundles[0], bundles[0]];
+          for (let i = 0; i < 3 && !unsteady; i++) {
+            suite = null;
+            try { await within(play()); } catch (control) { unsteady = !control.stuck; }
+          }
+          shown = bundles;
+          suite = null;
+        }
+        if (unsteady) {
+          result.unsteady.push(name);
+          console.log(`  ~ ${name}\n    ${e.step || 'crashed'}: the original is not the same as itself here`);
+        } else {
+          result.failed.push(name);
+          console.log(`  ✗ ${name}\n    ${e.step || 'crashed'}: ${e.message}`);
+        }
       }
       result.demos++;
     }
@@ -168,7 +200,7 @@ for (const engine of o.engines) {
   const t = Date.now();
   const r = await run(engine, bundles, list);
   failed += r.failed.length;
-  console.log(`${engine.padEnd(9)} ${r.demos - r.failed.length} of ${r.demos} demos the same, ${r.steps} steps compared, ${r.again} shown again, ${Math.round((Date.now() - t) / 1000)} s`);
+  console.log(`${engine.padEnd(9)} ${r.demos - r.failed.length - r.unsteady.length} of ${r.demos} demos the same${r.unsteady.length ? `, ${r.unsteady.length} where the original differs from itself` : ''}, ${r.steps} steps compared, ${r.again} shown again, ${Math.round((Date.now() - t) / 1000)} s`);
   if (o.verbose) for (const e of r.errors) console.log(`  same error in both: ${e}`);
 }
 process.exit(failed ? 1 : 0);

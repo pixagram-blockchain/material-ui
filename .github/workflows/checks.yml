@@ -1,9 +1,10 @@
 # Builds the three packages and compares them with the packages they were forked from.
 #
 #   build     install → build → upstream's own test suites
-#   counts    the published files; components rendered and weight, with budgets (checks/budgets.json); language switch
-#   sheets    every style sheet of the library and of pixagram.com, rule by rule, and the positions of 10,000 poppers
-#             against popper.js, in each browser engine
+#   counts    the published files; components rendered and weight, with budgets (checks/budgets.json); language switch;
+#             a page rendered on a server
+#   sheets    every style sheet of the library and of pixagram.com, rule by rule; 20,000 style sheets made at random,
+#             compiled by JSS and by the fork; the positions of 10,000 poppers against popper.js: in each browser engine
 #   gallery   every demo of Material-UI's documentation, used step by step, in each browser engine
 #
 # The comparison with the real app (app.yml) takes longer and is started by hand.
@@ -48,7 +49,7 @@ jobs:
           retention-days: 14
 
   counts:
-    name: Published files, render counts, weight, language
+    name: Published files, render counts, weight, language, server
     needs: build
     runs-on: ubuntu-latest
     container:
@@ -69,9 +70,12 @@ jobs:
       - run: npm run language
         if: always()
         working-directory: checks
+      - run: npm run server
+        if: always()
+        working-directory: checks
 
   sheets:
-    name: Style sheets and positions (${{ matrix.engine }})
+    name: Style sheets, compiler and positions (${{ matrix.engine }})
     needs: build
     runs-on: ubuntu-latest
     container:
@@ -92,6 +96,9 @@ jobs:
           path: app
           sparse-checkout: src/js
       - run: npm run sheets -- --engine ${{ matrix.engine }} --app ../app
+        working-directory: checks
+      - run: npm run styles -- --engine ${{ matrix.engine }}
+        if: always()
         working-directory: checks
       - run: npm run positions -- --engine ${{ matrix.engine }}
         if: always()
@@ -116,6 +123,10 @@ jobs:
       - run: npm run gallery -- --engine ${{ matrix.engine }} --shard ${{ matrix.part }}/3 --verbose
         working-directory: checks
       - name: The same with the code that developers get
-        if: matrix.engine == 'chromium'
+        if: always() && matrix.engine == 'chromium'
         run: npm run gallery -- --engine chromium --shard ${{ matrix.part }}/3 --verbose --development
+        working-directory: checks
+      - name: The same without a ThemeProvider around the demos
+        if: always() && matrix.engine == 'chromium'
+        run: npm run gallery -- --engine chromium --shard ${{ matrix.part }}/3 --verbose --bare
         working-directory: checks

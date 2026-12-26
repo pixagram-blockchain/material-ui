@@ -1,6 +1,7 @@
 // Runs inside the browser: shows one demo at a time.
 import * as React from 'react';
 import * as ReactDOM from 'react-dom';
+import { ThemeProvider, createTheme } from '@material-ui/core/styles';
 import demos from 'virtual:demos';
 import { finishAnimations, snapshot, styleOf } from '../lib/describe';
 
@@ -16,11 +17,17 @@ window.gallery = {
   finishAnimations,
   snapshot,
   styleOf,
-  /** Answers false for the files next to the demos that hold data or helpers instead of a component that stands alone. */
-  async mount(name) {
+  /**
+   * Answers false for the files next to the demos that hold data or helpers instead of a component that stands alone.
+   *
+   * A demo is shown inside a ThemeProvider, as the documentation and pixagram.com show their components, unless `bare`
+   * says otherwise. The difference matters to the fork: with a provider most style sheets stay on the page for as long
+   * as the theme is given out; without one they come and go with their components, as they always did with JSS.
+   */
+  async mount(name, bare) {
     const Demo = (await demos[name]()).default;
     if (typeof Demo !== 'function' && !(Demo && Demo.$$typeof)) return false;
-    try { ReactDOM.render(<Demo />, host); } catch (e) { return false; }
+    try { ReactDOM.render(bare ? <Demo /> : <ThemeProvider theme={createTheme()}><Demo /></ThemeProvider>, host); } catch (e) { return false; }
     return true;
   },
   unmount() {
